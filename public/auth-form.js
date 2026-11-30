@@ -43,3 +43,8 @@ form.addEventListener('submit', async event => {
 });
 
 form.addEventListener('input', () => show(''));
+
+// Keep ?next= when switching between Sign in and Sign up, so students land back where they started.
+const next = new URLSearchParams(location.search).get('next');
+const switchLink = document.querySelector('.auth-switch a');
+if (next && switchLink) switchLink.search = '?next=' + encodeURIComponent(next);

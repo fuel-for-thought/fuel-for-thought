@@ -1,3 +1,5 @@
+import { DIETS, NOTES_MAX, NUTRITION, TRAVEL, TRIP } from './api/_lib/goal-options.js';
+
 function choices(name, labels, selected, type = 'checkbox') {
   return labels.map(label => `<label class="goal-choice">
     <input type="${type}" name="${name}" value="${label}" ${selected.includes(label) ? 'checked' : ''}>
@@ -9,26 +11,28 @@ export const goals = `<div class="columns goals-layout">
 <form id="goals-form">
   <fieldset><legend>Weekly food budget</legend>
     <label for="weekly-budget">How much can you spend on food each week?</label>
-    <div class="budget-input"><span aria-hidden="true">$</span><input id="weekly-budget" name="budget" type="number" min="0" step="0.01" value="60" required></div>
+    <div class="budget-input"><span aria-hidden="true">$</span><input id="weekly-budget" name="budget" type="number" min="0" max="1000" step="0.01" value="60" required></div>
   </fieldset>
   <fieldset><legend>Nutrition goal</legend>
-    <div class="goal-options">${choices('nutrition', ['High protein', 'Low calorie', 'Balanced', 'Bulking'], ['High protein'], 'radio')}</div>
+    <div class="goal-options">${choices('nutrition', NUTRITION, ['High protein'], 'radio')}</div>
     <label for="calories">Daily calorie target (optional)</label>
-    <input id="calories" name="calories" type="number" min="1" value="2200">
+    <input id="calories" name="calories" type="number" min="500" max="10000" step="1" value="2200">
   </fieldset>
   <fieldset><legend>Dietary needs</legend>
-    <div class="goal-options">${choices('diet', ['Vegetarian', 'Vegan', 'Gluten-free', 'Dairy-free', 'Halal', 'Nut allergy'], ['Dairy-free'])}</div>
+    <div class="goal-options">${choices('diet', DIETS, ['Dairy-free'])}</div>
     <label for="diet-notes">Anything else we should filter out?</label>
-    <textarea id="diet-notes" name="notes" rows="2" placeholder="For example: no pork, no shellfish"></textarea>
+    <textarea id="diet-notes" name="notes" rows="2" maxlength="${NOTES_MAX}" placeholder="For example: no pork, no shellfish"></textarea>
   </fieldset>
   <fieldset><legend>Getting there</legend>
     <p>Choose every way you can get to food.</p>
-    <div class="goal-options travel-options">${choices('travel', ['Walk', 'Bus', 'Bike', 'Moped', 'Car'], ['Walk', 'Bus'])}</div>
+    <div class="goal-options travel-options">${choices('travel', TRAVEL, ['Walk', 'Bus'])}</div>
     <label for="trip">Longest trip you’ll make: <output id="trip-time" for="trip">20</output> minutes</label>
-    <input id="trip" name="trip" type="range" min="5" max="45" value="20">
+    <input id="trip" name="trip" type="range" min="${TRIP.min}" max="${TRIP.max}" value="20">
   </fieldset>
-  <button class="button" type="submit">Save goals</button>
-  <p class="fine" id="goals-status" role="status">Your goals are saved in this browser.</p>
+  <div class="goals-actions">
+    <button class="button" id="goals-save" type="submit">Save goals</button>
+    <p class="form-status" id="goals-status" role="status" aria-live="polite">Checking your account…</p>
+  </div>
 </form>
 <aside class="panel plan" aria-labelledby="plan-heading">
   <h2 id="plan-heading">Your plan</h2>

@@ -1,34 +1,72 @@
+// My goals: loads and saves the signed-in student's goals through /api/goals.
+// Signed-out visitors can still preview a plan. Saving sends them to Sign in and keeps
+// their choices as a draft in this browser until they save them to their account.
 const form = document.querySelector('#goals-form');
 const status = document.querySelector('#goals-status');
-const storageKey = 'fuel-for-thought:goals';
+const saveButton = document.querySelector('#goals-save');
+const draftKey = 'fuel-for-thought:goals';
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const when = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+let guest = false;
 
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey));
-  if (saved) {
-    for (const input of form.elements) {
-      const values = saved[input.name];
-      if (!Array.isArray(values)) continue;
-      if (input.type === 'checkbox' || input.type === 'radio') {
-        input.checked = values.includes(input.value);
-      } else {
-        input.value = values[0];
-      }
-    }
+function show(message, kind = 'info') {
+  status.textContent = message;
+  status.dataset.kind = kind;
+}
+
+function read() {
+  const data = new FormData(form);
+  return {
+    budget: data.get('budget'),
+    nutrition: data.get('nutrition'),
+    calories: data.get('calories'),
+    diet: data.getAll('diet'),
+    notes: data.get('notes'),
+    travel: data.getAll('travel'),
+    trip: data.get('trip'),
+  };
+}
+
+function fill(goals) {
+  for (const input of form.elements) {
+    if (!input.name || !(input.name in goals)) continue;
+    const value = goals[input.name];
+    if (input.type === 'checkbox') input.checked = [].concat(value).includes(input.value);
+    else if (input.type === 'radio') input.checked = input.value === value;
+    else input.value = value ?? '';
   }
-} catch {
-  // The sample defaults still work if storage is unavailable.
+}
+
+function readDraft() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(draftKey));
+    if (!saved) return null;
+    // Milestone 1 stored every field as an array of strings. Flatten single values.
+    const single = value => (Array.isArray(value) ? value[0] : value);
+    return { ...saved, budget: single(saved.budget), nutrition: single(saved.nutrition), calories: single(saved.calories), notes: single(saved.notes), trip: single(saved.trip) };
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(goals) {
+  try { localStorage.setItem(draftKey, JSON.stringify(goals)); } catch { /* storage unavailable */ }
+}
+
+function clearDraft() {
+  try { localStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
+}
+
+function becomeGuest(message) {
+  guest = true;
+  saveButton.textContent = 'Sign in to save';
+  show(message, 'info');
 }
 
 function updatePlan() {
-  const data = new FormData(form);
-  const budget = Number(data.get('budget'));
-  const trip = data.get('trip');
-  const diet = data.getAll('diet');
-  const travel = data.getAll('travel');
-  const nutrition = data.get('nutrition');
-  document.querySelector('#plan-budget').textContent = dollars.format(budget);
-  document.querySelector('#meal-budget').textContent = dollars.format(budget / 14) + ' per meal';
+  const { budget, trip, diet, travel, nutrition } = read();
+  document.querySelector('#plan-budget').textContent = dollars.format(Number(budget));
+  document.querySelector('#meal-budget').textContent = dollars.format(Number(budget) / 14) + ' per meal';
   document.querySelector('#trip-time').textContent = trip;
   document.querySelector('#plan-food').textContent = [nutrition + ' options', ...diet.map(label => label.toLowerCase())].join(', ') + '.';
   document.querySelector('#plan-travel').textContent = travel.length
@@ -36,22 +74,74 @@ function updatePlan() {
     : `Within ${trip} minutes. No travel modes selected.`;
 }
 
+async function load() {
+  const draft = readDraft();
+  try {
+    const response = await fetch('/api/goals', { cache: 'no-store' });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) {
+      if (draft) fill(draft);
+      becomeGuest('Sign in to save these goals to your account.');
+    } else if (!response.ok) {
+      show(data.error || 'We couldn’t load your saved goals. You can still edit and try saving.', 'error');
+    } else if (data.goals) {
+      fill(data.goals);
+      show(`Saved to your account · last updated ${when.format(new Date(data.updatedAt))}.`, 'info');
+    } else if (draft) {
+      fill(draft);
+      show('These are the goals you set before signing in. Save them to keep them in your account.', 'info');
+    } else {
+      show('Set your goals, then save them to your account.', 'info');
+    }
+  } catch {
+    if (draft) fill(draft);
+    show('We couldn’t reach your account. You can still preview a plan.', 'error');
+  }
+  updatePlan();
+}
+
 form.addEventListener('input', () => {
   updatePlan();
-  status.textContent = 'Your goals are saved in this browser.';
+  if (!guest && status.dataset.kind === 'success') show('You have unsaved changes.', 'info');
 });
 
-form.addEventListener('submit', event => {
+form.addEventListener('submit', async event => {
   event.preventDefault();
-  const data = new FormData(form);
-  const names = new Set(Array.from(form.elements, input => input.name).filter(Boolean));
-  const goals = Object.fromEntries(Array.from(names, name => [name, data.getAll(name)]));
+  if (!form.reportValidity()) return;
+  const goals = read();
+
+  if (guest) {
+    writeDraft(goals);
+    location.assign('/sign-in?next=' + encodeURIComponent('/my-goals'));
+    return;
+  }
+
+  saveButton.disabled = true;
+  show('Saving…', 'info');
   try {
-    localStorage.setItem(storageKey, JSON.stringify(goals));
-    status.textContent = 'Goals saved in this browser.';
-  } catch {
-    status.textContent = 'Browser storage is unavailable. Your current plan is still shown.';
+    const response = await fetch('/api/goals', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(goals),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) {
+      writeDraft(goals);
+      becomeGuest('You’ve been signed out. Sign in again to save. Your choices are kept.');
+      return;
+    }
+    if (!response.ok) throw new Error(data.error || 'We couldn’t save your goals. Your choices are still here, so try again.');
+    fill(data.goals);
+    clearDraft();
+    updatePlan();
+    show('Goals saved to your account.', 'success');
+  } catch (error) {
+    // Leave every input as the student entered it so nothing is lost.
+    show(error instanceof TypeError ? 'We couldn’t reach the server. Your choices are still here, so try again.' : error.message, 'error');
+  } finally {
+    saveButton.disabled = false;
   }
 });
 
 updatePlan();
+load();

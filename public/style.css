@@ -186,3 +186,8 @@ dd { margin: 0 0 10px; }
 .signed-in { display: flex; align-items: center; gap: 12px; font-size: .9rem; font-weight: 700; }
 .signed-in button { background: transparent; border: 1px solid #eef3ef; border-radius: 999px; padding: 3px 12px; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .signed-in button:hover { background: #eef3ef; color: var(--ink); }
+
+/* Account goals (issue-5) */
+.goals-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.goals-actions .form-status { margin: 0; flex: 1 1 220px; }
+#goals-save:disabled { opacity: .6; cursor: wait; }
