@@ -2,6 +2,7 @@ import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { goals, pokeDetails } from './milestone-pages.mjs';
 import { foodPage, placePage } from './food-pages.mjs';
 import { icons } from './public/icons.js';
+import { demoMealPages, foodHome } from './food-discovery.mjs';
 
 const posts = [
   ['KE', 'kalani_eats', '2 hours ago', 'Mānoa Poke Stop', 5, 'Ask for the ¼ lb with no rice and add a side of edamame. $19 and around 49 g of protein, an 8-minute walk from Hamilton.', ['High protein', 'Budget'], 24],
@@ -10,7 +11,6 @@ const posts = [
   ['LW', 'leiwalks', '3 days ago', 'Paradise Palms Café', 4, 'The parfait is my favorite low-calorie option on upper campus. Go before class to avoid the lunch line.', ['Low calorie'], 7],
 ];
 const tabs = [['Find food', '/find-food'], ['Community', '/community'], ['My goals', '/my-goals']];
-const filters = ['Budget', 'High protein', 'Low calorie', 'Vegan'];
 const detail = index => '/place-' + (index + 1);
 const link = (label, href) => `<a href="${href}">${label}</a>`;
 const card = ([initials, user, time, place, rating, note, tags, helpful], index) => `
@@ -23,30 +23,33 @@ const card = ([initials, user, time, place, rating, note, tags, helpful], index)
   <a class="helpful" href="/sign-in">♧ ${helpful} found this helpful</a></div>
 </article>`;
 
-const community = `<div class="columns"><section aria-label="Community posts">
-  <div class="toolbar"><input id="search" type="search" aria-label="Search posts or places" placeholder="Search posts or places"><button class="button" id="new-post" type="button" aria-expanded="false" aria-controls="post-form">＋ New post</button></div>
-  <div class="filters" aria-label="Filter posts">${filters.map(tag => `<button type="button" aria-pressed="false">${tag}</button>`).join('')}</div>
+const community = `<div class="columns discussion-layout"><section aria-labelledby="discussion-heading">
+  <div class="discussion-toolbar">
+    <h2 id="discussion-heading">Student discussions</h2>
+    <button class="button" id="new-post" type="button" aria-expanded="false" aria-controls="post-form">＋ New post</button>
+  </div>
+  <label class="visually-hidden" for="search">Search discussions</label>
+  <input id="search" type="search" placeholder="Search discussions">
   <form id="post-form" class="panel" hidden>
-    <p><label for="post-title">Title</label><br><input id="post-title" name="title" maxlength="120" required></p>
-    <p><label for="post-body">Message</label><br><textarea id="post-body" name="body" maxlength="2000" required></textarea></p>
+    <p><label for="post-title">Title</label><input id="post-title" name="title" maxlength="120" required></p>
+    <p><label for="post-body">Message</label><textarea id="post-body" name="body" maxlength="2000" rows="4" required></textarea></p>
     <button class="button" type="submit">Publish post</button>
     <p id="post-status" role="status"></p>
   </form>
   <p id="feed-status" role="status"></p>
-  <div id="posts">${posts.map(card).join('')}</div><p id="empty" hidden>No posts match your search.</p>
-  <p class="fine">Sample posts for Milestone 1.</p>
+  <div id="posts"></div>
+  <p id="empty" role="status" hidden>No discussions match your search.</p>
 </section><aside aria-label="Community resources">
-  <section class="panel"><h2>Most helpful this week</h2><ol>
-  <li>${link(posts[0][3], detail(0))}<small>from $8, 8 min walk</small></li>
-  <li>${link(posts[2][3], detail(2))}<small>from $3, 18 min walk</small></li>
-  <li>${link(posts[1][3], detail(1))}<small>from $2, 42 min walk</small></li>
-  </ol></section>
-  <section class="panel"><h2>Posting guidelines</h2><p>Share what you paid, what you ordered and how you got there. Keep it kind. Moderators remove posts that target people or businesses.</p></section>
+  <section class="panel"><h2>Start a discussion</h2><ul>
+    <li>Ask where to eat between classes.</li><li>Share what you ordered and what you paid.</li><li>Post a tip for students with dietary needs.</li>
+  </ul></section>
+  <section class="panel"><h2>Looking for a meal?</h2><p>Compare sample meals, prices, and walking times.</p><a href="/find-food">Browse Find food</a></section>
+  <section class="panel"><h2>Saved posts</h2><p>Bookmark a student post and return to it from your profile.</p><a href="/my-profile">Open My profile</a></section>
 </aside></div>`;
 
 const pages = [
-  ['', 'Find food near Mānoa', '', foodPage],
-  ['community', 'Community', 'Food finds from other UH students. Sign in to share a food find.', community],
+  ['', 'Home', '', foodHome],
+  ['community', 'Community', 'Ask questions, share food tips, and hear from other UH students.', community],
   ['find-food', 'Find food', '', foodPage],
   ['place', 'Place', '', placePage],
   ['my-goals', 'My goals', 'Tell us your budget, how you want to eat, and how you get around.', goals],
@@ -130,6 +133,7 @@ const pages = [
     const index = offset + 1;
     return [detail(index).slice(1), post[3], 'Sample food listing near UH Mānoa', `<section class="narrow">${card(post, index)}<a href="/find-food">Back to Find food</a></section>`];
   }),
+  ...demoMealPages,
   ['project', 'Project home', 'Fuel for Thought is an ICS 314 project for University of Hawaiʻi at Mānoa students.', `<div class="project">
     <h2>GitHub</h2><p>${link('Organization', 'https://github.com/fuel-for-thought')} · ${link('All repositories', 'https://github.com/orgs/fuel-for-thought/repositories')} · ${link('Source repository', 'https://github.com/fuel-for-thought/fuel-for-thought')}</p>
     <h2>Team Contract</h2><p>The approved team contract link is pending.</p>
@@ -141,12 +145,12 @@ const pages = [
 
 // Pages without the blue title banner build their own top section.
 const bare = new Set(['', 'find-food', 'place']);
-const maps = new Set(['', 'find-food', 'place']);
-const pageScripts = { '': '/food.js', 'find-food': '/food.js', place: '/place.js', 'my-goals': '/goals.js' };
-const current = (href, slug) => href === '/' + slug || (href === '/find-food' && slug === '');
+const maps = new Set(['find-food', 'place']);
+const pageScripts = { 'find-food': '/food.js', place: '/place.js', 'my-goals': '/goals.js' };
+const current = (href, slug) => href === '/' + slug;
 
 const header = slug => `<header class="site-nav"><nav class="wrap nav-inner" aria-label="Main navigation">
-<a href="/" class="brand"><img class="brand-logo" src="/images/hibiscus.png" alt="" width="34" height="32"><span class="brand-name">Fuel for Thought</span></a>
+<a href="/" class="brand"><span class="brand-rainbow" aria-hidden="true"><i></i></span><span class="brand-name">Fuel for Thought</span></a>
 <span class="brand-tag">UH Mānoa</span>
 <div class="nav-links">${tabs.map(([label, href]) => `<a href="${href}"${current(href, slug) ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</div>
 <div class="nav-icons">
