@@ -23,11 +23,11 @@ export const foodPage = `<section class="food-hero">
       <button class="search-button" type="submit">Search</button>
     </form>
     <div class="food-tools">
-      <div class="chips" role="group" aria-label="Filter meals">
+      <div class="chips" role="group" aria-label="Filter places">
         ${chips.map(([key, icon, label]) => `<button class="chip" type="button" data-filter="${key}" aria-pressed="false">${icon}<span>${label}</span></button>`).join('\n        ')}
       </div>
       <label class="sort-select">
-        <span class="visually-hidden">Sort meals</span>
+        <span class="visually-hidden">Sort places</span>
         <select id="food-sort">
           <option value="recommended">Sort by</option>
           <option value="price">Price: low to high</option>
@@ -41,11 +41,11 @@ export const foodPage = `<section class="food-hero">
 <section class="food-results" aria-labelledby="results-heading">
   <div class="wrap">
     <div class="results-head">
-      <h2 id="results-heading">Meals on and near campus</h2>
-      <p id="results-status" role="status" aria-live="polite">Loading meals…</p>
+      <h2 id="results-heading">Places to eat on and near campus</h2>
+      <p id="results-status" role="status" aria-live="polite">Loading places…</p>
     </div>
     <div class="meal-grid" id="meal-grid">${loadingCard.repeat(6)}</div>
-    <p class="empty-state" id="meal-empty" hidden>No meals match. Try removing a filter or searching for a place.</p>
+    <p class="empty-state" id="meal-empty" hidden>No places match. Try removing a filter or a different search.</p>
     <p class="fine data-note">Prices come from menus we checked or from students who paid them, so confirm at the counter. Photos show the kind of dish, not the exact item. <span id="walk-origin-note">Walk times are estimated from Campus Center.</span></p>
     <noscript><p class="empty-state">Turn on JavaScript to see meals and the map.</p></noscript>
   </div>
