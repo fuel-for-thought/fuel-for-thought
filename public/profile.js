@@ -62,12 +62,7 @@ function showSavedPost(post) {
       remove.disabled = false;
     }
   });
-  const photo = document.createElement('img');
-  photo.className = 'discussion-photo';
-  photo.src = post.photo;
-  photo.alt = '';
-  photo.loading = 'lazy';
-  card.append(title, author, photo, body, remove);
+  card.append(title, author, body, remove);
   savedPosts.append(card);
 }
 

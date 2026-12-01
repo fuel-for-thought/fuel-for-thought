@@ -1,4 +1,4 @@
-import { communityDefaultPhoto, communitySamples } from './community-samples.js';
+import { communitySamples } from './community-samples.js';
 
 const search = document.querySelector('#search');
 
@@ -93,12 +93,7 @@ if (search) {
     }
     const body = document.createElement('p');
     body.textContent = post.body;
-    const photo = document.createElement('img');
-    photo.className = 'discussion-photo';
-    photo.src = post.photo ?? communityDefaultPhoto;
-    photo.alt = '';
-    photo.loading = 'lazy';
-    card.append(byline, title, photo, body);
+    card.append(byline, title, body);
     if (Number.isInteger(post.id)) addSaveButton(card, post);
     if (post.replies?.length) {
       const discussion = document.createElement('section');

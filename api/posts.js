@@ -1,6 +1,6 @@
 import { db, ensureSchema } from './_lib/db.js';
 import { currentUser, handle, httpError, readJson, send } from './_lib/auth.js';
-import { authors, communityDefaultPhoto, communitySamples, sampleEmail, samplePostIndex } from '../public/community-samples.js';
+import { authors, communitySamples, sampleEmail, samplePostIndex } from '../public/community-samples.js';
 
 export default handle(async (request, response) => {
   response.setHeader('Cache-Control', 'no-store');
@@ -41,7 +41,6 @@ export default handle(async (request, response) => {
       const sample = communitySamples[index];
       return {
         ...post,
-        photo: sample?.photo ?? communityDefaultPhoto,
         sample_id: sample?.id,
         replies: post.replies.length ? post.replies : sample?.replies ?? [],
       };
@@ -79,6 +78,6 @@ export default handle(async (request, response) => {
   );
 
   return send(response, 201, {
-    post: { ...rows[0], author_name: user.name, photo: communityDefaultPhoto },
+    post: { ...rows[0], author_name: user.name },
   });
 });

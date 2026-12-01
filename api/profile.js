@@ -1,8 +1,6 @@
 import { db } from './_lib/db.js';
 import { clearSessionCookie, currentUser, handle, httpError, readJson, send, verifyPassword } from './_lib/auth.js';
 
-import { communityDefaultPhoto, communitySamples, samplePostIndex } from '../public/community-samples.js';
-
 const MAX_AVATAR_LENGTH = 180_000;
 
 async function deleteAccount(userId, password) {
@@ -34,7 +32,7 @@ export default handle(async (request, response) => {
 
   if (request.method === 'GET') {
     const { rows } = await db().query(
-      `SELECT posts.id, posts.title, posts.body, users.name AS author_name, users.email AS author_email
+      `SELECT posts.id, posts.title, posts.body, users.name AS author_name
        FROM saved_posts
        JOIN posts ON posts.id = saved_posts.post_id
        JOIN users ON users.id = posts.author_id
@@ -42,11 +40,7 @@ export default handle(async (request, response) => {
        ORDER BY saved_posts.saved_at DESC, posts.id DESC`,
       [user.id],
     );
-    const posts = rows.map(({ author_email, ...post }) => ({
-      ...post,
-      photo: communitySamples[samplePostIndex(author_email, post.title)]?.photo ?? communityDefaultPhoto,
-    }));
-    return send(response, 200, { posts });
+    return send(response, 200, { posts: rows });
   }
 
   const input = await readJson(request, MAX_AVATAR_LENGTH + 1024);

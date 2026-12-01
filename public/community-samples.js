@@ -19,12 +19,6 @@ export const replies = [
   [1, 4, 'I do the same with rice bowls. If you’re saving half for later, put it in the fridge when you can or bring an insulated lunch bag with an ice pack.'],
 ];
 
-const photos = [
-  'teriyaki-lunch-plate.jpg', 'shoyu-tofu-bowl.jpg', 'demo-parfait.jpg',
-  'demo-fruit.jpg', 'demo-salad.jpg', 'demo-noodles.jpg', 'ahi-poke-bowl.jpg',
-  'hawaii-hall.jpg', 'demo-curry.jpg', 'demo-sandwich.jpg',
-];
-
 export const sampleEmail = index => `community-demo-${index + 1}@example.invalid`;
 
 export const communitySamples = posts.map(([title, body], index) => ({
@@ -32,7 +26,6 @@ export const communitySamples = posts.map(([title, body], index) => ({
   title,
   body,
   author_name: authors[index % authors.length],
-  photo: '/images/' + photos[index],
   replies: replies.filter(([postIndex]) => postIndex === index)
     .map(([, authorIndex, body]) => ({ author_name: authors[authorIndex], body })),
 }));
@@ -41,5 +34,3 @@ export function samplePostIndex(email, title) {
   return posts.findIndex(([sampleTitle], index) =>
     title === sampleTitle && email === sampleEmail(index % authors.length));
 }
-
-export const communityDefaultPhoto = '/images/hawaii-hall.jpg';
