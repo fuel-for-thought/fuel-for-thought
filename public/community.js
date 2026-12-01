@@ -1,7 +1,8 @@
+import { communitySamples } from './community-samples.js';
+
 const search = document.querySelector('#search');
 
 if (search) {
-  const filters = Array.from(document.querySelectorAll('.filters button'));
   const feed = document.querySelector('#posts');
   const feedStatus = document.querySelector('#feed-status');
   const newPost = document.querySelector('#new-post');
@@ -13,12 +14,8 @@ if (search) {
   function updateFeed() {
     const posts = Array.from(feed.querySelectorAll('.post'));
     const query = search.value.trim().toLowerCase();
-    const selected = filters.filter(button => button.getAttribute('aria-pressed') === 'true')
-      .map(button => button.textContent);
     for (const post of posts) {
-      const matchesText = post.textContent.toLowerCase().includes(query);
-      const tags = post.dataset.tags.split('|');
-      post.hidden = !matchesText || !selected.every(tag => tags.includes(tag));
+      post.hidden = !post.textContent.toLowerCase().includes(query);
     }
     empty.hidden = posts.some(post => !post.hidden);
   }
@@ -64,23 +61,87 @@ if (search) {
     card.append(button, message);
   }
 
+  function authorAvatar(name) {
+    const avatar = document.createElement('span');
+    avatar.className = 'avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = name.trim().split(/\s+/).slice(0, 2)
+      .map(part => Array.from(part)[0]).join('').toUpperCase();
+    return avatar;
+  }
+
   function showPost(post) {
     const selector = '[data-saved-post]';
     if (Array.from(feed.querySelectorAll(selector)).some(card => card.dataset.savedPost === String(post.id))) return;
 
     const card = document.createElement('article');
-    card.className = 'post';
+    card.className = 'post discussion-post';
     card.dataset.savedPost = post.id;
-    card.dataset.tags = '';
 
-    const title = document.createElement('h2');
+    const title = document.createElement('h3');
     title.textContent = post.title;
-    const author = document.createElement('small');
+    const byline = document.createElement('div');
+    byline.className = 'author discussion-byline';
+    const author = document.createElement('strong');
     author.textContent = post.author_name;
+    byline.append(authorAvatar(post.author_name), author);
+    if (post.created_at) {
+      const date = document.createElement('time');
+      date.dateTime = post.created_at;
+      date.textContent = new Date(post.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' });
+      byline.append(date);
+    }
     const body = document.createElement('p');
     body.textContent = post.body;
-    card.append(title, author, body);
-    addSaveButton(card, post);
+    card.append(byline, title, body);
+    if (Number.isInteger(post.id)) addSaveButton(card, post);
+    if (post.replies?.length) {
+      const discussion = document.createElement('section');
+      discussion.className = 'post-replies';
+      discussion.id = 'replies-' + post.id;
+      discussion.hidden = true;
+
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'discussion-toggle';
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-controls', discussion.id);
+      const postTitle = document.createElement('span');
+      postTitle.textContent = post.title;
+      const replyCount = document.createElement('span');
+      replyCount.className = 'discussion-reply-count';
+      replyCount.textContent = post.replies.length + (post.replies.length === 1 ? ' reply' : ' replies');
+      toggle.append(postTitle, replyCount);
+      title.replaceChildren(toggle);
+      card.classList.add('discussion-expandable');
+
+      toggle.addEventListener('click', () => {
+        discussion.hidden = !discussion.hidden;
+        toggle.setAttribute('aria-expanded', String(!discussion.hidden));
+      });
+      card.addEventListener('click', event => {
+        if (event.target.closest('button, a, .post-replies') || window.getSelection()?.toString()) return;
+        toggle.click();
+      });
+
+      const heading = document.createElement('h4');
+      heading.textContent = 'Replies';
+      const list = document.createElement('ul');
+      for (const reply of post.replies) {
+        const item = document.createElement('li');
+        const byline = document.createElement('div');
+        byline.className = 'author';
+        const author = document.createElement('strong');
+        author.textContent = reply.author_name;
+        byline.append(authorAvatar(reply.author_name), author);
+        const message = document.createElement('p');
+        message.textContent = reply.body;
+        item.append(byline, message);
+        list.append(item);
+      }
+      discussion.append(heading, list);
+      card.append(discussion);
+    }
     feed.prepend(card);
   }
 
@@ -89,10 +150,14 @@ if (search) {
       const response = await fetch('/api/posts');
       if (!response.ok) throw new Error('Could not load Community posts.');
       const { posts } = await response.json();
-      for (const post of posts.slice().reverse()) showPost(post);
+      const visibleSamples = new Set(posts.map(post => post.sample_id));
+      const missingSamples = communitySamples.filter(post => !visibleSamples.has(post.id));
+      for (const post of [...posts, ...missingSamples].reverse()) showPost(post);
       updateFeed();
     } catch {
-      feedStatus.textContent = 'Saved posts are unavailable right now. Try refreshing.';
+      for (const post of communitySamples.slice().reverse()) showPost(post);
+      updateFeed();
+      feedStatus.textContent = 'Recent discussions are unavailable right now. Try refreshing.';
     }
   }
 
@@ -128,7 +193,6 @@ if (search) {
       showPost(data.post);
       form.reset();
       search.value = '';
-      for (const filter of filters) filter.setAttribute('aria-pressed', 'false');
       updateFeed();
       status.textContent = 'Post published.';
     } catch (error) {
@@ -140,10 +204,4 @@ if (search) {
 
   loadPosts();
   search.addEventListener('input', updateFeed);
-  for (const button of filters) {
-    button.addEventListener('click', () => {
-      button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') === 'false'));
-      updateFeed();
-    });
-  }
 }

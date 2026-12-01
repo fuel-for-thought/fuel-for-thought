@@ -1,5 +1,6 @@
 import { db, ensureSchema } from './_lib/db.js';
 import { currentUser, handle, httpError, readJson, send } from './_lib/auth.js';
+import { authors, communitySamples, sampleEmail, samplePostIndex } from '../public/community-samples.js';
 
 export default handle(async (request, response) => {
   response.setHeader('Cache-Control', 'no-store');
@@ -10,14 +11,41 @@ export default handle(async (request, response) => {
     const user = await currentUser(request);
     const { rows } = await db().query(`
       SELECT posts.id, posts.title, posts.body, posts.created_at,
-             users.name AS author_name, saved_posts.post_id IS NOT NULL AS saved
+             users.name AS author_name, users.email AS author_email, saved_posts.post_id IS NOT NULL AS saved,
+             COALESCE((
+               SELECT json_agg(
+                 json_build_object('author_name', authors.name, 'body', post_replies.body)
+                 ORDER BY post_replies.created_at, post_replies.id
+               )
+               FROM post_replies
+               JOIN users authors ON authors.id = post_replies.author_id
+               WHERE post_replies.post_id = posts.id
+             ), '[]'::json) AS replies
       FROM posts
       JOIN users ON users.id = posts.author_id
       LEFT JOIN saved_posts ON saved_posts.post_id = posts.id AND saved_posts.user_id = $1
+      WHERE users.email <> ALL($2::text[]) OR EXISTS (
+        SELECT 1 FROM unnest($3::text[], $4::text[]) AS sample(email, title)
+        WHERE sample.email = users.email AND sample.title = posts.title
+      )
       ORDER BY posts.created_at DESC, posts.id DESC
-    `, [user?.id ?? null]);
+    `, [
+      user?.id ?? null,
+      authors.map((_, index) => sampleEmail(index)),
+      communitySamples.map((_, index) => sampleEmail(index % authors.length)),
+      communitySamples.map(post => post.title),
+    ]);
 
-    return send(response, 200, { posts: rows });
+    const posts = rows.map(({ author_email, ...post }) => {
+      const index = samplePostIndex(author_email, post.title);
+      const sample = communitySamples[index];
+      return {
+        ...post,
+        sample_id: sample?.id,
+        replies: post.replies.length ? post.replies : sample?.replies ?? [],
+      };
+    });
+    return send(response, 200, { posts });
   }
 
   if (request.method !== 'POST') {
