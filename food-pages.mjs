@@ -77,7 +77,7 @@ export const foodPage = `<section class="food-hero">
   </div>
 </section>`;
 
-// /place?slug=… — public/place.js loads the place from /api/restaurants?slug=….
+// /place?slug=…: public/place.js loads the place from /api/restaurants?slug=….
 export const placePage = `<header class="banner place-hero">
   <div class="wrap">
     <a class="back-results" href="/find-food">Back to Find food</a>
