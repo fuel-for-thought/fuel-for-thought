@@ -55,6 +55,21 @@ const pages = [
   ['community', 'Community', 'Food finds from other UH students. Sign in to post, rate meals and mark tips as helpful.', community],
   ['find-food', 'Find food', 'Explore affordable meals near UH Mānoa.', `<div class="place-list">${posts.map((post, index) => `<article class="panel"><h2>${link(post[3], detail(index))}</h2><p>${post[5]}</p></article>`).join('')}</div><p class="fine">Sample listings for Milestone 1.</p>`],
   ['my-goals', 'My goals', 'Tell us your budget, how you want to eat, and how you get around.', goals],
+  ['my-profile', 'My profile', 'View your Fuel for Thought account.', `<section class="profile panel" aria-labelledby="profile-heading">
+    <h2 id="profile-heading">Account details</h2>
+    <p id="profile-status" role="status">Loading your account…</p>
+    <div id="profile-guest" hidden><a class="button" href="/sign-in?next=%2Fmy-profile">Sign in</a></div>
+    <div id="profile-account" hidden>
+      <div class="profile-identity">
+        <span class="avatar" id="profile-initials" aria-hidden="true"></span>
+        <dl>
+          <dt>Name</dt><dd id="profile-name"></dd>
+          <dt>UH email</dt><dd id="profile-email"></dd>
+        </dl>
+      </div>
+      <a class="button" href="/my-goals">View my goals</a>
+    </div>
+  </section><script type="module" src="/profile.js"></script>`],
   ['sign-in', 'Sign in', 'Welcome back to the UH Mānoa food community.', `<section class="sign-in-card">
     <h2>Student sign-in</h2>
     <form id="auth-form" data-mode="signin" novalidate>
