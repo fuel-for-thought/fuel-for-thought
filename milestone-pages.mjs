@@ -8,38 +8,40 @@ function choices(name, labels, selected, type = 'checkbox') {
 }
 
 export const goals = `<div class="columns goals-layout">
-<form id="goals-form">
+<form id="goals-form" novalidate>
   <fieldset><legend>Weekly food budget</legend>
     <label for="weekly-budget">How much can you spend on food each week?</label>
-    <div class="budget-input"><span aria-hidden="true">$</span><input id="weekly-budget" name="budget" type="number" min="0" max="1000" step="0.01" value="60" required></div>
+    <div class="budget-input"><span aria-hidden="true">$</span><input id="weekly-budget" name="budget" type="number" inputmode="decimal" min="0" max="1000" step="0.01" placeholder="Budget"></div>
   </fieldset>
   <fieldset><legend>Nutrition goal</legend>
-    <div class="goal-options">${choices('nutrition', NUTRITION, ['High protein'], 'radio')}</div>
+    <div class="goal-options">${choices('nutrition', NUTRITION, [], 'radio')}</div>
     <label for="calories">Daily calorie target (optional)</label>
-    <input id="calories" name="calories" type="number" min="500" max="10000" step="1" value="2200">
+    <input id="calories" name="calories" type="number" inputmode="numeric" min="500" max="10000" step="1" placeholder="Calories">
   </fieldset>
   <fieldset><legend>Dietary needs</legend>
-    <div class="goal-options">${choices('diet', DIETS, ['Dairy-free'])}</div>
+    <div class="goal-options">${choices('diet', DIETS, [])}</div>
     <label for="diet-notes">Anything else we should filter out?</label>
     <textarea id="diet-notes" name="notes" rows="2" maxlength="${NOTES_MAX}" placeholder="For example: no pork, no shellfish"></textarea>
   </fieldset>
   <fieldset><legend>Getting there</legend>
     <p>Choose every way you can get to food.</p>
-    <div class="goal-options travel-options">${choices('travel', TRAVEL, ['Walk', 'Bus'])}</div>
-    <label for="trip">Longest trip you’ll make: <output id="trip-time" for="trip">20</output> minutes</label>
-    <input id="trip" name="trip" type="range" min="${TRIP.min}" max="${TRIP.max}" value="20">
+    <div class="goal-options travel-options">${choices('travel', TRAVEL, [])}</div>
+    <label for="trip">Longest trip you’ll make, in minutes</label>
+    <input id="trip" name="trip" type="number" inputmode="numeric" min="${TRIP.min}" max="${TRIP.max}" step="1" placeholder="Minutes">
   </fieldset>
   <div class="goals-actions">
     <button class="button" id="goals-save" type="submit">Save goals</button>
+    <button class="text-button" id="goals-clear" type="button">Clear all</button>
     <p class="form-status" id="goals-status" role="status" aria-live="polite">Checking your account…</p>
   </div>
 </form>
 <aside class="panel plan" aria-labelledby="plan-heading">
   <h2 id="plan-heading">Your plan</h2>
-  <p><span id="plan-budget">$60.00</span> a week works out to about <strong id="meal-budget">$4.29 per meal</strong> for two meals a day.</p>
-  <p id="plan-food">High protein options, dairy-free.</p>
-  <p id="plan-travel">Within 20 minutes by walk, bus.</p>
-  <a class="button" href="/find-food">Find food</a>
+  <p id="plan-budget">Add a weekly budget to see what you can spend per meal.</p>
+  <p id="plan-food">No food preferences yet.</p>
+  <p id="plan-travel">No trip limit yet.</p>
+  <p id="plan-filter" class="plan-filter"></p>
+  <a class="button" href="/find-food">Find food that fits</a>
 </aside>
 </div>`;
 

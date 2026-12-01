@@ -1,5 +1,6 @@
 // Find food page (also the home page): search, filters, sorting, meal cards and the map.
 import { distanceMeters, hasPoint, WALKABLE_MINUTES, withWalkTimes } from './geo.js';
+import { goalFilters } from './goal-filters.js';
 import { icons } from './icons.js';
 import { L, createMap, esc, getJson, mealVisual, money, originIcon, pinIcon, placeUrl, safeUrl, shortWhere, youIcon } from './food-common.js';
 
@@ -26,6 +27,7 @@ function start() {
     nearbySummary: $('#nearby-summary'),
     nearbyList: $('#nearby-list'),
     nearbyCredit: $('#nearby-credit'),
+    goalsBanner: $('#goals-banner'),
   };
   const state = {
     places: [],
@@ -42,6 +44,8 @@ function start() {
     nearbyCenter: null,
     youMarker: null,
     credited: new Set(),
+    goals: null,
+    goalsOn: true,
   };
 
   // ---------- Searching, filtering and sorting ----------
@@ -73,15 +77,31 @@ function start() {
   };
 
   // One card per place. With a search or a food filter on, the card lists the foods that match.
+  // The student's saved goals, applied on top of the chips: over-budget meals, non-vegetarian food,
+  // or places past their walking limit drop out. Meals without a known price stay in.
+  function fitsGoals({ meal, place }) {
+    const goals = state.goalsOn && state.goals?.active ? state.goals : null;
+    if (!goals) return true;
+    if (goals.perMeal !== null && meal.price !== null && meal.price > goals.perMeal) return false;
+    if (goals.vegetarian && !(meal.tags.includes('Vegetarian') || place.tags.includes('Vegetarian'))) return false;
+    if (goals.protein && !meal.tags.includes('High protein')) return false;
+    return true;
+  }
+
   function visiblePlaces() {
     const mealFilters = [...state.filters].filter(key => MEAL_FILTERS.includes(key));
+    const goals = state.goalsOn && state.goals?.active ? state.goals : null;
+    const goalNeedsMeal = goals && (goals.vegetarian || goals.protein);
     return state.places.flatMap(place => {
       if (state.filters.has('walk') && !FILTERS.walk({ place })) return [];
+      if (goals?.maxWalk && place.walkMinutes !== null && place.walkMinutes > goals.maxWalk) return [];
       const placeMatches = matchesQuery([place.name, place.category, place.locationName, place.area, ...place.tags].join(' '));
       const meals = place.meals
         .filter(meal => placeMatches || matchesQuery([meal.name, ...meal.tags].join(' ')))
-        .filter(meal => mealFilters.every(key => FILTERS[key]({ meal, place })));
-      if (!meals.length && (mealFilters.length || !placeMatches)) return [];
+        .filter(meal => mealFilters.every(key => FILTERS[key]({ meal, place })))
+        .filter(meal => fitsGoals({ meal, place }));
+      const overBudget = Boolean(goals && goals.perMeal !== null && place.meals.length > 0 && !meals.length);
+      if (!meals.length && (mealFilters.length || goalNeedsMeal || overBudget || !placeMatches)) return [];
       return [{ place, meals }];
     }).sort(SORTS[state.sort] || SORTS.recommended);
   }
@@ -121,9 +141,37 @@ function start() {
     const cards = visiblePlaces();
     grid.innerHTML = cards.map(card).join('');
     els.empty.hidden = cards.length > 0;
-    const filtered = state.query || state.filters.size;
+    renderGoalsBanner();
+    const filtered = state.query || state.filters.size || (state.goalsOn && state.goals?.active);
     els.status.textContent = !cards.length ? 'No places match'
       : filtered ? `Showing ${cards.length} of ${state.places.length} places` : `${state.places.length} places on and near campus`;
+  }
+
+  function renderGoalsBanner() {
+    const goals = state.goals;
+    if (!goals?.active) {
+      els.goalsBanner.hidden = true;
+      return;
+    }
+    els.goalsBanner.hidden = false;
+    els.goalsBanner.innerHTML = state.goalsOn
+      ? `<span><strong>Using your goals:</strong> ${esc(goals.used.join(' · '))}.${goals.unchecked.length ? ` Not checked yet: ${esc(goals.unchecked.join(', '))}.` : ''}</span>
+         <span class="goals-actions-inline"><button class="text-button" type="button" data-goals="off">Show everything</button><a href="/my-goals">Edit goals</a></span>`
+      : `<span>Your goals are off, so you're seeing everything.</span>
+         <span class="goals-actions-inline"><button class="text-button" type="button" data-goals="on">Use my goals</button><a href="/my-goals">Edit goals</a></span>`;
+  }
+
+  // Signed-in students' goals come from their account; guests' from what they typed on My goals.
+  async function loadGoals() {
+    try {
+      const response = await fetch('/api/goals', { cache: 'no-store' });
+      if (response.ok) return (await response.json()).goals;
+    } catch { /* fall back to the draft */ }
+    try {
+      return JSON.parse(localStorage.getItem('fuel-for-thought:goals'));
+    } catch {
+      return null;
+    }
   }
 
   function renderPlaces() {
@@ -154,6 +202,7 @@ function start() {
     if (state.query) params.set('q', state.query);
     if (state.filters.size) params.set('filter', [...state.filters].join(','));
     if (state.sort !== 'recommended') params.set('sort', state.sort);
+    if (!state.goalsOn) params.set('goals', 'off');
     const search = params.toString();
     history.replaceState(null, '', location.pathname + (search ? '?' + search : '') + location.hash);
   }
@@ -164,6 +213,7 @@ function start() {
     els.query.value = state.query;
     for (const key of (params.get('filter') || '').split(',')) if (FILTERS[key]) state.filters.add(key);
     for (const chip of els.chips) chip.setAttribute('aria-pressed', String(state.filters.has(chip.dataset.filter)));
+    state.goalsOn = params.get('goals') !== 'off';
     const sort = params.get('sort');
     if (SORTS[sort]) state.sort = els.sort.value = sort;
   }
@@ -326,6 +376,13 @@ function start() {
     saveToUrl();
     renderMeals();
   });
+  els.goalsBanner.addEventListener('click', event => {
+    const button = event.target.closest('[data-goals]');
+    if (!button) return;
+    state.goalsOn = button.dataset.goals === 'on';
+    saveToUrl();
+    renderMeals();
+  });
   els.list.addEventListener('click', event => {
     const button = event.target.closest('.map-jump');
     if (button) showPlaceOnMap(button.dataset.slug);
@@ -373,7 +430,8 @@ function start() {
   // ---------- Start ----------
 
   readFromUrl();
-  getJson('/api/restaurants').then(data => {
+  Promise.all([getJson('/api/restaurants'), loadGoals()]).then(([data, goals]) => {
+    state.goals = goalFilters(goals);
     state.campus = data.origin;
     state.origin = data.origin;
     state.places = data.restaurants;

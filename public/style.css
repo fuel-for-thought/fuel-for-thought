@@ -457,3 +457,9 @@ dd { margin: 0 0 10px; }
 .spot-card .meal-meta { margin-top: 16px; }
 .spot-card .price-badge { font-size: 1.1rem; }
 .spot-card.is-compact .meal-body h3 { font-size: 1.35rem; }
+
+/* Goals on Find food */
+.goals-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; margin: 0 0 18px; padding: 14px 18px; border: 1px solid #ead9a8; border-radius: 14px; background: #fff6dc; color: var(--forest-ink); }
+.goals-actions-inline { display: inline-flex; align-items: center; gap: 16px; font-weight: 700; white-space: nowrap; }
+.plan-filter { padding-top: 10px; border-top: 1px solid rgb(29 44 43 / 20%); font-size: .92rem; }
+.goals-actions .text-button { color: var(--ink); }

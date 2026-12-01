@@ -40,6 +40,7 @@ export const foodPage = `<section class="food-hero">
 </section>
 <section class="food-results" aria-labelledby="results-heading">
   <div class="wrap">
+    <div class="goals-banner" id="goals-banner" role="status" hidden></div>
     <div class="results-head">
       <h2 id="results-heading">Places to eat on and near campus</h2>
       <p id="results-status" role="status" aria-live="polite">Loading places…</p>
