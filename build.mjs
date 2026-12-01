@@ -1,5 +1,6 @@
 import { cp, mkdir, writeFile } from 'node:fs/promises';
 import { goals, pokeDetails } from './milestone-pages.mjs';
+import { foodHome, findFood } from './food-discovery.mjs';
 
 const posts = [
   ['KE', 'kalani_eats', '2 hours ago', 'Mānoa Poke Stop', 5, 'Ask for the ¼ lb with no rice and add a side of edamame. $19 and around 49 g of protein, an 8-minute walk from Hamilton.', ['High protein', 'Budget'], 24],
@@ -8,7 +9,6 @@ const posts = [
   ['LW', 'leiwalks', '3 days ago', 'Paradise Palms Café', 4, 'The parfait is my favorite low-calorie option on upper campus. Go before class to avoid the lunch line.', ['Low calorie'], 7],
 ];
 const tabs = [['Find food', '/find-food'], ['Community', '/community'], ['My goals', '/my-goals']];
-const filters = ['Budget', 'High protein', 'Low calorie', 'Vegan'];
 const detail = index => '/place-' + (index + 1);
 const link = (label, href) => `<a href="${href}">${label}</a>`;
 const card = ([initials, user, time, place, rating, note, tags, helpful], index) => `
@@ -21,46 +21,44 @@ const card = ([initials, user, time, place, rating, note, tags, helpful], index)
   <a class="helpful" href="/sign-in">♧ ${helpful} found this helpful</a></div>
 </article>`;
 
-const community = `<div class="columns"><section aria-label="Community posts">
-  <div class="toolbar"><input id="search" type="search" aria-label="Search posts or places" placeholder="Search posts or places"><button class="button" id="new-post" type="button" aria-expanded="false" aria-controls="post-form">＋ New post</button></div>
-  <div class="filters" aria-label="Filter posts">${filters.map(tag => `<button type="button" aria-pressed="false">${tag}</button>`).join('')}</div>
+const exampleTitles = ['My high-protein poke order', 'What I buy for a week of meals', 'Two meals from one rotisserie chicken', 'A quick breakfast before class'];
+const community = `<div class="columns discussion-layout"><section aria-labelledby="discussion-heading">
+  <div class="discussion-toolbar">
+    <h2 id="discussion-heading">Student discussions</h2>
+    <button class="button" id="new-post" type="button" aria-expanded="false" aria-controls="post-form">＋ New post</button>
+  </div>
+  <label class="visually-hidden" for="search">Search discussions</label>
+  <input id="search" type="search" placeholder="Search discussions">
   <form id="post-form" class="panel" hidden>
-    <p><label for="post-title">Title</label><br><input id="post-title" name="title" maxlength="120" required></p>
-    <p><label for="post-body">Message</label><br><textarea id="post-body" name="body" maxlength="2000" required></textarea></p>
+    <p><label for="post-title">Title</label><input id="post-title" name="title" maxlength="120" required></p>
+    <p><label for="post-body">Message</label><textarea id="post-body" name="body" maxlength="2000" rows="4" required></textarea></p>
     <button class="button" type="submit">Publish post</button>
     <p id="post-status" role="status"></p>
   </form>
   <p id="feed-status" role="status"></p>
-  <div id="posts">${posts.map(card).join('')}</div><p id="empty" hidden>No posts match your search.</p>
-  <p class="fine">Sample posts for Milestone 1.</p>
+  <div id="posts">${posts.map(([initials, user, , place, , note], index) => `<article class="post discussion-post">
+    <div class="author"><span class="avatar" aria-hidden="true">${initials}</span><div><strong>${user}</strong><small>Example post</small></div></div>
+    <h3>${exampleTitles[index]}</h3>
+    <p>${note}</p><a class="discussion-listing" href="${detail(index)}">View ${place}</a>
+  </article>`).join('')}</div>
+  <p id="empty" role="status" hidden>No discussions match your search.</p>
 </section><aside aria-label="Community resources">
-  <section class="panel"><h2>Most helpful this week</h2><ol>
-  <li>${link(posts[0][3], detail(0))}<small>from $8, 8 min walk</small></li>
-  <li>${link(posts[2][3], detail(2))}<small>from $3, 18 min walk</small></li>
-  <li>${link(posts[1][3], detail(1))}<small>from $2, 42 min walk</small></li>
-  </ol></section>
-  <section class="panel"><h2>Posting guidelines</h2><p>Share what you paid, what you ordered and how you got there. Keep it kind. Moderators remove posts that target people or businesses.</p></section>
+  <section class="panel"><h2>Start a discussion</h2><ul>
+    <li>Ask where to eat between classes.</li><li>Share what you ordered and what you paid.</li><li>Post a tip for students with dietary needs.</li>
+  </ul></section>
+  <section class="panel"><h2>Looking for a meal?</h2><p>Compare sample meals, prices, and walking times.</p><a href="/find-food">Browse Find food</a></section>
+  <section class="panel"><h2>Saved posts</h2><p>Bookmark a student post and return to it from your profile.</p><a href="/my-profile">Open My profile</a></section>
 </aside></div>`;
 
-const picks = [[0, 'from $8', '8 min walk'], [2, 'from $3', '18 min walk'], [1, 'from $2', '42 min walk']];
-const firstSentence = text => text.split('. ')[0].replace(/\.?$/, '.');
-const landing = `<section class="hero"><div class="wrap">
-  <h1>Good food near Mānoa that won’t wreck your budget.</h1>
-  <p class="lead">Real prices, walk times and tips from other UH students.</p>
-  <div class="hero-actions"><a class="button button-gold" href="/find-food">Find food</a><a class="hero-link" href="/sign-in">Sign in</a></div>
-</div></section>
-<section class="picks"><div class="wrap">
-  <div class="picks-head"><h2>What students are eating this week</h2><a href="/community">See all posts</a></div>
-  <ul class="pick-list">${picks.map(([i, price, walk]) => `<li>
-    <a href="${detail(i)}">${posts[i][3]}</a><span class="pick-meta">${price} · ${walk}</span>
-    <p>“${firstSentence(posts[i][5])}” <span class="pick-by">${posts[i][1]}</span></p>
-  </li>`).join('')}</ul>
-</div></section>`;
+const otherPlaces = `<section class="wrap other-places" aria-labelledby="other-places-heading">
+  <h2 id="other-places-heading">More places to explore</h2>
+  <ul>${[1, 3].map(index => `<li>${link(posts[index][3], detail(index))}</li>`).join('')}</ul>
+</section>`;
 
 const pages = [
-  ['', 'Home', '', landing],
-  ['community', 'Community', 'Food finds from other UH students. Sign in to share a food find.', community],
-  ['find-food', 'Find food', 'Explore affordable meals near UH Mānoa.', `<div class="place-list">${posts.map((post, index) => `<article class="panel"><h2>${link(post[3], detail(index))}</h2><p>${post[5]}</p></article>`).join('')}</div><p class="fine">Sample listings for Milestone 1.</p>`],
+  ['', 'Home', '', foodHome],
+  ['community', 'Community', 'Ask questions, share food tips, and hear from other UH students.', community],
+  ['find-food', 'Find food', '', findFood + otherPlaces],
   ['my-goals', 'My goals', 'Tell us your budget, how you want to eat, and how you get around.', goals],
   ['my-profile', 'My profile', '', `
   <p id="profile-status" role="status">Loading your account…</p>
@@ -160,11 +158,11 @@ for (const [slug, title, subtitle, content] of pages) {
 <title>${title} | Fuel for Thought</title><link rel="stylesheet" href="/style.css"><script type="module" src="/community.js"></script><script type="module" src="/auth-nav.js"></script>${slug === 'my-goals' ? '<script type="module" src="/goals.js"></script>' : ''}</head>
 <body>
 <header class="site-nav"><nav class="wrap" aria-label="Main navigation">
-<a href="/" class="brand">Fuel for Thought</a>
+<a href="/" class="brand"><img src="/images/uh-h.png" width="38" height="28" alt="">Fuel for Thought</a>
 ${tabs.map(([label, href]) => `<a href="${href}"${href === '/' + slug ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
 <a class="signin" id="auth-nav" href="/sign-in">Sign in</a>
 </nav></header>
-<main>${slug === '' ? content : `<header class="banner"><div class="wrap${slug === 'place-1' ? ' place-banner' : ''}">
+<main>${slug === '' || slug === 'find-food' ? content : `<header class="banner"><div class="wrap${slug === 'place-1' ? ' place-banner' : ''}">
 ${slug === 'place-1' ? '<a class="back-results" href="/find-food">Back to results</a>' : ''}
 <div><h1>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ''}</div>
 ${slug === 'place-1' ? '<a class="button" href="/sign-in">♥ Save to favorites</a>' : ''}

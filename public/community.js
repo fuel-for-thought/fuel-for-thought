@@ -1,7 +1,6 @@
 const search = document.querySelector('#search');
 
 if (search) {
-  const filters = Array.from(document.querySelectorAll('.filters button'));
   const feed = document.querySelector('#posts');
   const feedStatus = document.querySelector('#feed-status');
   const newPost = document.querySelector('#new-post');
@@ -13,12 +12,8 @@ if (search) {
   function updateFeed() {
     const posts = Array.from(feed.querySelectorAll('.post'));
     const query = search.value.trim().toLowerCase();
-    const selected = filters.filter(button => button.getAttribute('aria-pressed') === 'true')
-      .map(button => button.textContent);
     for (const post of posts) {
-      const matchesText = post.textContent.toLowerCase().includes(query);
-      const tags = post.dataset.tags.split('|');
-      post.hidden = !matchesText || !selected.every(tag => tags.includes(tag));
+      post.hidden = !post.textContent.toLowerCase().includes(query);
     }
     empty.hidden = posts.some(post => !post.hidden);
   }
@@ -69,17 +64,22 @@ if (search) {
     if (Array.from(feed.querySelectorAll(selector)).some(card => card.dataset.savedPost === String(post.id))) return;
 
     const card = document.createElement('article');
-    card.className = 'post';
+    card.className = 'post discussion-post';
     card.dataset.savedPost = post.id;
-    card.dataset.tags = '';
 
-    const title = document.createElement('h2');
+    const title = document.createElement('h3');
     title.textContent = post.title;
-    const author = document.createElement('small');
+    const byline = document.createElement('div');
+    byline.className = 'author discussion-byline';
+    const author = document.createElement('strong');
     author.textContent = post.author_name;
+    const date = document.createElement('time');
+    date.dateTime = post.created_at;
+    date.textContent = new Date(post.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' });
+    byline.append(author, date);
     const body = document.createElement('p');
     body.textContent = post.body;
-    card.append(title, author, body);
+    card.append(byline, title, body);
     addSaveButton(card, post);
     feed.prepend(card);
   }
@@ -92,7 +92,7 @@ if (search) {
       for (const post of posts.slice().reverse()) showPost(post);
       updateFeed();
     } catch {
-      feedStatus.textContent = 'Saved posts are unavailable right now. Try refreshing.';
+      feedStatus.textContent = 'Recent discussions are unavailable right now. Try refreshing.';
     }
   }
 
@@ -128,7 +128,6 @@ if (search) {
       showPost(data.post);
       form.reset();
       search.value = '';
-      for (const filter of filters) filter.setAttribute('aria-pressed', 'false');
       updateFeed();
       status.textContent = 'Post published.';
     } catch (error) {
@@ -140,10 +139,4 @@ if (search) {
 
   loadPosts();
   search.addEventListener('input', updateFeed);
-  for (const button of filters) {
-    button.addEventListener('click', () => {
-      button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') === 'false'));
-      updateFeed();
-    });
-  }
 }
