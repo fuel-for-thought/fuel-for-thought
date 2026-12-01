@@ -6,6 +6,8 @@ import { hasPoint, withWalkTimes } from '../../public/geo.js';
 // How long to wait before asking OpenStreetMap again about places it couldn't find, and how often to try.
 const RETRY_MINUTES = 30;
 const MAX_LOOKUPS = 6;
+const PLAIN_WORDS = [['All-you-care-to-eat', 'All you care to eat'], ['Grab-and-go', 'Grab and go'], ['grab-and-go', 'grab and go'],
+  ['Plant-based', 'Plant based'], ['rice-only', 'rice only'], ['island-grown', 'island grown'], ['All-vegetarian', 'All vegetarian']];
 
 const cents = dollars => (dollars === null || dollars === undefined ? null : Math.round(dollars * 100));
 const dollars = value => (value === null || value === undefined ? null : value / 100);
@@ -96,6 +98,16 @@ async function seed() {
   const client = await db().connect();
   try {
     await client.query('BEGIN');
+    // Fix text that was saved by earlier versions before adding anything new, so renamed meals
+    // match their rows. v2: no en or em dashes. v3: no hyphens between words (brand names stay).
+    const dashes = column => `${column} = replace(replace(${column}, '–', '-'), '—', '-')`;
+    await client.query(`UPDATE restaurants SET ${['name', 'location_name', 'address', 'category', 'hours', 'description'].map(dashes).join(', ')}`);
+    await client.query(`UPDATE meals SET ${['name', 'price_note', 'price_source'].map(dashes).join(', ')}`);
+    const phrases = column => PLAIN_WORDS.reduce((sql, [from, to]) => `replace(${sql}, '${from}', '${to}')`, column);
+    await client.query(`UPDATE restaurants SET
+      hours = regexp_replace(hours, '([[:alnum:]])-([[:alnum:]])', '\\1 to \\2', 'g'),
+      description = regexp_replace(${phrases('description')}, '(Mon|Tue|Wed|Thu|Fri|Sat|Sun)-(Mon|Tue|Wed|Thu|Fri|Sat|Sun)', '\\1 to \\2', 'g')`);
+    await client.query(`UPDATE meals SET name = ${phrases('name')}`);
     for (const place of RESTAURANTS) {
       await client.query(
         `INSERT INTO restaurants (slug, name, location_name, address, area, category, tags, hours, description, meal_plan, source_url, locate)
@@ -118,10 +130,6 @@ async function seed() {
        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
       [JSON.stringify(SEED_VERSION)],
     );
-    // Version 2: plain hyphens instead of en and em dashes in text that was already saved.
-    const dashes = column => `${column} = replace(replace(${column}, '–', '-'), '—', '-')`;
-    await client.query(`UPDATE restaurants SET ${['name', 'location_name', 'address', 'category', 'hours', 'description'].map(dashes).join(', ')}`);
-    await client.query(`UPDATE meals SET ${['name', 'price_note', 'price_source'].map(dashes).join(', ')}`);
     // New places should be looked up right away.
     await client.query(`DELETE FROM app_meta WHERE key = 'osm_lookup'`);
     await client.query('COMMIT');
