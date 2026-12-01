@@ -10,7 +10,16 @@ export default handle(async (request, response) => {
     const user = await currentUser(request);
     const { rows } = await db().query(`
       SELECT posts.id, posts.title, posts.body, posts.created_at,
-             users.name AS author_name, saved_posts.post_id IS NOT NULL AS saved
+             users.name AS author_name, saved_posts.post_id IS NOT NULL AS saved,
+             COALESCE((
+               SELECT json_agg(
+                 json_build_object('author_name', authors.name, 'body', post_replies.body)
+                 ORDER BY post_replies.created_at, post_replies.id
+               )
+               FROM post_replies
+               JOIN users authors ON authors.id = post_replies.author_id
+               WHERE post_replies.post_id = posts.id
+             ), '[]'::json) AS replies
       FROM posts
       JOIN users ON users.id = posts.author_id
       LEFT JOIN saved_posts ON saved_posts.post_id = posts.id AND saved_posts.user_id = $1

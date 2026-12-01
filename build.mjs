@@ -1,6 +1,6 @@
 import { cp, mkdir, writeFile } from 'node:fs/promises';
 import { goals, pokeDetails } from './milestone-pages.mjs';
-import { foodHome, findFood } from './food-discovery.mjs';
+import { demoMealPages, foodHome, findFood } from './food-discovery.mjs';
 
 const posts = [
   ['KE', 'kalani_eats', '2 hours ago', 'Mānoa Poke Stop', 5, 'Ask for the ¼ lb with no rice and add a side of edamame. $19 and around 49 g of protein, an 8-minute walk from Hamilton.', ['High protein', 'Budget'], 24],
@@ -37,7 +37,7 @@ const community = `<div class="columns discussion-layout"><section aria-labelled
   </form>
   <p id="feed-status" role="status"></p>
   <div id="posts">${posts.map(([initials, user, , place, , note], index) => `<article class="post discussion-post">
-    <div class="author"><span class="avatar" aria-hidden="true">${initials}</span><div><strong>${user}</strong><small>Example post</small></div></div>
+    <div class="author"><span class="avatar" aria-hidden="true">${initials}</span><strong>${user}</strong></div>
     <h3>${exampleTitles[index]}</h3>
     <p>${note}</p><a class="discussion-listing" href="${detail(index)}">View ${place}</a>
   </article>`).join('')}</div>
@@ -140,6 +140,7 @@ const pages = [
     const index = offset + 1;
     return [detail(index).slice(1), post[3], 'Sample food listing near UH Mānoa', `<section class="narrow">${card(post, index)}<a href="/find-food">Back to Find food</a></section>`];
   }),
+  ...demoMealPages,
   ['project', 'Project home', 'Fuel for Thought is an ICS 314 project for University of Hawaiʻi at Mānoa students.', `<div class="project">
     <h2>GitHub</h2><p>${link('Organization', 'https://github.com/fuel-for-thought')} · ${link('All repositories', 'https://github.com/orgs/fuel-for-thought/repositories')} · ${link('Source repository', 'https://github.com/fuel-for-thought/fuel-for-thought')}</p>
     <h2>Team Contract</h2><p>The approved team contract link is pending.</p>
@@ -158,7 +159,7 @@ for (const [slug, title, subtitle, content] of pages) {
 <title>${title} | Fuel for Thought</title><link rel="stylesheet" href="/style.css"><script type="module" src="/community.js"></script><script type="module" src="/auth-nav.js"></script>${slug === 'my-goals' ? '<script type="module" src="/goals.js"></script>' : ''}</head>
 <body>
 <header class="site-nav"><nav class="wrap" aria-label="Main navigation">
-<a href="/" class="brand"><img src="/images/uh-h.png" width="38" height="28" alt="">Fuel for Thought</a>
+<a href="/" class="brand"><span class="brand-rainbow" aria-hidden="true"><i></i></span>Fuel for Thought</a>
 ${tabs.map(([label, href]) => `<a href="${href}"${href === '/' + slug ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
 <a class="signin" id="auth-nav" href="/sign-in">Sign in</a>
 </nav></header>
