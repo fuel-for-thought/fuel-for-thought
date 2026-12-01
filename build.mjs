@@ -22,8 +22,15 @@ const card = ([initials, user, time, place, rating, note, tags, helpful], index)
 </article>`;
 
 const community = `<div class="columns"><section aria-label="Community posts">
-  <div class="toolbar"><input id="search" type="search" aria-label="Search posts or places" placeholder="Search posts or places"><a class="button" href="/sign-in">＋ New post</a></div>
+  <div class="toolbar"><input id="search" type="search" aria-label="Search posts or places" placeholder="Search posts or places"><button class="button" id="new-post" type="button" aria-expanded="false" aria-controls="post-form">＋ New post</button></div>
   <div class="filters" aria-label="Filter posts">${filters.map(tag => `<button type="button" aria-pressed="false">${tag}</button>`).join('')}</div>
+  <form id="post-form" class="panel" hidden>
+    <p><label for="post-title">Title</label><br><input id="post-title" name="title" maxlength="120" required></p>
+    <p><label for="post-body">Message</label><br><textarea id="post-body" name="body" maxlength="2000" required></textarea></p>
+    <button class="button" type="submit">Publish post</button>
+    <p id="post-status" role="status"></p>
+  </form>
+  <p id="feed-status" role="status"></p>
   <div id="posts">${posts.map(card).join('')}</div><p id="empty" hidden>No posts match your search.</p>
   <p class="fine">Sample posts for Milestone 1.</p>
 </section><aside aria-label="Community resources">
@@ -52,9 +59,53 @@ const landing = `<section class="hero"><div class="wrap">
 
 const pages = [
   ['', 'Home', '', landing],
-  ['community', 'Community', 'Food finds from other UH students. Sign in to post, rate meals and mark tips as helpful.', community],
+  ['community', 'Community', 'Food finds from other UH students. Sign in to share a food find.', community],
   ['find-food', 'Find food', 'Explore affordable meals near UH Mānoa.', `<div class="place-list">${posts.map((post, index) => `<article class="panel"><h2>${link(post[3], detail(index))}</h2><p>${post[5]}</p></article>`).join('')}</div><p class="fine">Sample listings for Milestone 1.</p>`],
   ['my-goals', 'My goals', 'Tell us your budget, how you want to eat, and how you get around.', goals],
+  ['my-profile', 'My profile', '', `
+  <p id="profile-status" role="status">Loading your account…</p>
+  <div id="profile-guest" hidden><a class="button" href="/sign-in?next=%2Fmy-profile">Sign in</a></div>
+  <div id="profile-account" hidden>
+    <div class="columns profile-layout">
+      <section class="profile panel" aria-labelledby="profile-heading">
+        <h2 id="profile-heading">Account details</h2>
+        <div class="profile-identity">
+          <span class="avatar" id="profile-initials" aria-hidden="true"></span>
+          <dl><dt>UH email</dt><dd id="profile-email"></dd></dl>
+        </div>
+        <form id="profile-edit" class="profile-form">
+          <label for="profile-name">Username</label>
+          <input id="profile-name" name="username" autocomplete="nickname" required maxlength="80">
+          <label for="profile-picture">Profile picture</label>
+          <input id="profile-picture" name="picture" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-picture-help">
+          <small id="profile-picture-help">JPEG, PNG, or WebP up to 10 MB.</small>
+          <button class="button" type="submit">Save changes</button>
+          <p class="form-status" id="profile-edit-status" role="status"></p>
+        </form>
+        <a href="/my-goals">View my goals</a>
+      </section>
+      <section class="panel profile-saved" aria-labelledby="profile-saved-heading">
+        <h2 id="profile-saved-heading">Saved posts</h2>
+        <p id="profile-saved-status" role="status">Loading saved posts…</p>
+        <div id="profile-saved-posts"></div>
+        <a href="/community">Browse Community</a>
+      </section>
+    </div>
+    <button class="profile-delete-link" id="profile-open-delete" type="button">Delete my account</button>
+    <dialog class="profile-dialog" id="profile-delete-dialog" aria-labelledby="profile-delete-heading">
+      <h2 id="profile-delete-heading">Delete your account?</h2>
+      <p>This permanently removes your account, goals, posts, and bookmarks.</p>
+      <form id="profile-delete" class="profile-form">
+        <label for="profile-password">Re-enter your current password to confirm</label>
+        <input id="profile-password" name="password" type="password" autocomplete="current-password" maxlength="128" required autofocus>
+        <div class="profile-dialog-actions">
+          <button class="dialog-cancel" id="profile-cancel-delete" type="button">Cancel</button>
+          <button class="button" type="submit">Delete account</button>
+        </div>
+        <p class="form-status" id="profile-delete-status" role="status"></p>
+      </form>
+    </dialog>
+  </div><script type="module" src="/profile.js"></script>`],
   ['sign-in', 'Sign in', 'Welcome back to the UH Mānoa food community.', `<section class="sign-in-card">
     <h2>Student sign-in</h2>
     <form id="auth-form" data-mode="signin" novalidate>
@@ -115,7 +166,7 @@ ${tabs.map(([label, href]) => `<a href="${href}"${href === '/' + slug ? ' aria-c
 </nav></header>
 <main>${slug === '' ? content : `<header class="banner"><div class="wrap${slug === 'place-1' ? ' place-banner' : ''}">
 ${slug === 'place-1' ? '<a class="back-results" href="/find-food">Back to results</a>' : ''}
-<div><h1>${title}</h1><p>${subtitle}</p></div>
+<div><h1>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ''}</div>
 ${slug === 'place-1' ? '<a class="button" href="/sign-in">♥ Save to favorites</a>' : ''}
 </div></header>
 <div class="wrap content">${content}</div>`}</main>
