@@ -62,21 +62,50 @@ const pages = [
   ['community', 'Community', 'Food finds from other UH students. Sign in to share a food find.', community],
   ['find-food', 'Find food', 'Explore affordable meals near UH Mānoa.', `<div class="place-list">${posts.map((post, index) => `<article class="panel"><h2>${link(post[3], detail(index))}</h2><p>${post[5]}</p></article>`).join('')}</div><p class="fine">Sample listings for Milestone 1.</p>`],
   ['my-goals', 'My goals', 'Tell us your budget, how you want to eat, and how you get around.', goals],
-  ['my-profile', 'My profile', 'View your Fuel for Thought account.', `<section class="profile panel" aria-labelledby="profile-heading">
-    <h2 id="profile-heading">Account details</h2>
-    <p id="profile-status" role="status">Loading your account…</p>
-    <div id="profile-guest" hidden><a class="button" href="/sign-in?next=%2Fmy-profile">Sign in</a></div>
-    <div id="profile-account" hidden>
-      <div class="profile-identity">
-        <span class="avatar" id="profile-initials" aria-hidden="true"></span>
-        <dl>
-          <dt>Name</dt><dd id="profile-name"></dd>
-          <dt>UH email</dt><dd id="profile-email"></dd>
-        </dl>
-      </div>
-      <a class="button" href="/my-goals">View my goals</a>
+  ['my-profile', 'My profile', '', `
+  <p id="profile-status" role="status">Loading your account…</p>
+  <div id="profile-guest" hidden><a class="button" href="/sign-in?next=%2Fmy-profile">Sign in</a></div>
+  <div id="profile-account" hidden>
+    <div class="columns profile-layout">
+      <section class="profile panel" aria-labelledby="profile-heading">
+        <h2 id="profile-heading">Account details</h2>
+        <div class="profile-identity">
+          <span class="avatar" id="profile-initials" aria-hidden="true"></span>
+          <dl><dt>UH email</dt><dd id="profile-email"></dd></dl>
+        </div>
+        <form id="profile-edit" class="profile-form">
+          <label for="profile-name">Username</label>
+          <input id="profile-name" name="username" autocomplete="nickname" required maxlength="80">
+          <label for="profile-picture">Profile picture</label>
+          <input id="profile-picture" name="picture" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-picture-help">
+          <small id="profile-picture-help">JPEG, PNG, or WebP up to 10 MB.</small>
+          <button class="button" type="submit">Save changes</button>
+          <p class="form-status" id="profile-edit-status" role="status"></p>
+        </form>
+        <a href="/my-goals">View my goals</a>
+      </section>
+      <section class="panel profile-saved" aria-labelledby="profile-saved-heading">
+        <h2 id="profile-saved-heading">Saved posts</h2>
+        <p id="profile-saved-status" role="status">Loading saved posts…</p>
+        <div id="profile-saved-posts"></div>
+        <a href="/community">Browse Community</a>
+      </section>
     </div>
-  </section><script type="module" src="/profile.js"></script>`],
+    <button class="profile-delete-link" id="profile-open-delete" type="button">Delete my account</button>
+    <dialog class="profile-dialog" id="profile-delete-dialog" aria-labelledby="profile-delete-heading">
+      <h2 id="profile-delete-heading">Delete your account?</h2>
+      <p>This permanently removes your account, goals, posts, and bookmarks.</p>
+      <form id="profile-delete" class="profile-form">
+        <label for="profile-password">Re-enter your current password to confirm</label>
+        <input id="profile-password" name="password" type="password" autocomplete="current-password" maxlength="128" required autofocus>
+        <div class="profile-dialog-actions">
+          <button class="dialog-cancel" id="profile-cancel-delete" type="button">Cancel</button>
+          <button class="button" type="submit">Delete account</button>
+        </div>
+        <p class="form-status" id="profile-delete-status" role="status"></p>
+      </form>
+    </dialog>
+  </div><script type="module" src="/profile.js"></script>`],
   ['sign-in', 'Sign in', 'Welcome back to the UH Mānoa food community.', `<section class="sign-in-card">
     <h2>Student sign-in</h2>
     <form id="auth-form" data-mode="signin" novalidate>
@@ -137,7 +166,7 @@ ${tabs.map(([label, href]) => `<a href="${href}"${href === '/' + slug ? ' aria-c
 </nav></header>
 <main>${slug === '' ? content : `<header class="banner"><div class="wrap${slug === 'place-1' ? ' place-banner' : ''}">
 ${slug === 'place-1' ? '<a class="back-results" href="/find-food">Back to results</a>' : ''}
-<div><h1>${title}</h1><p>${subtitle}</p></div>
+<div><h1>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ''}</div>
 ${slug === 'place-1' ? '<a class="button" href="/sign-in">♥ Save to favorites</a>' : ''}
 </div></header>
 <div class="wrap content">${content}</div>`}</main>

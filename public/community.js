@@ -23,6 +23,47 @@ if (search) {
     empty.hidden = posts.some(post => !post.hidden);
   }
 
+  function addSaveButton(card, post) {
+    const button = document.createElement('button');
+    const message = document.createElement('small');
+    message.setAttribute('role', 'status');
+    button.type = 'button';
+    button.className = 'bookmark-button';
+
+    function showSaved(saved) {
+      button.textContent = saved ? 'Saved' : 'Save post';
+      button.setAttribute('aria-pressed', String(saved));
+    }
+
+    showSaved(Boolean(post.saved));
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      message.textContent = '';
+      try {
+        const response = await fetch('/api/saved-posts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ postId: post.id, saved: button.getAttribute('aria-pressed') !== 'true' }),
+        });
+        if (response.status === 401) {
+          const signIn = document.createElement('a');
+          signIn.href = '/sign-in?next=%2Fcommunity';
+          signIn.textContent = 'Sign in to save posts.';
+          message.replaceChildren(signIn);
+          return;
+        }
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not update saved posts.');
+        showSaved(result.saved);
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+    card.append(button, message);
+  }
+
   function showPost(post) {
     const selector = '[data-saved-post]';
     if (Array.from(feed.querySelectorAll(selector)).some(card => card.dataset.savedPost === String(post.id))) return;
@@ -39,6 +80,7 @@ if (search) {
     const body = document.createElement('p');
     body.textContent = post.body;
     card.append(title, author, body);
+    addSaveButton(card, post);
     feed.prepend(card);
   }
 

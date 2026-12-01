@@ -7,13 +7,15 @@ export default handle(async (request, response) => {
   if (request.method === 'GET') {
     await ensureSchema();
 
+    const user = await currentUser(request);
     const { rows } = await db().query(`
       SELECT posts.id, posts.title, posts.body, posts.created_at,
-             users.name AS author_name
+             users.name AS author_name, saved_posts.post_id IS NOT NULL AS saved
       FROM posts
       JOIN users ON users.id = posts.author_id
+      LEFT JOIN saved_posts ON saved_posts.post_id = posts.id AND saved_posts.user_id = $1
       ORDER BY posts.created_at DESC, posts.id DESC
-    `);
+    `, [user?.id ?? null]);
 
     return send(response, 200, { posts: rows });
   }

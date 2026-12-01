@@ -20,6 +20,13 @@ async function load() {
     profile.title = 'My profile';
     profile.textContent = user.name.trim().split(/\s+/)
       .slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase();
+    if (user.avatar) {
+      const picture = document.createElement('img');
+      picture.className = 'avatar-picture';
+      picture.src = user.avatar;
+      picture.alt = '';
+      profile.replaceChildren(picture);
+    }
     if (location.pathname.replace(/\/$/, '') === profile.pathname) {
       profile.setAttribute('aria-current', 'page');
     }

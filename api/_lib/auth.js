@@ -45,6 +45,10 @@ export async function startSession(request, response, userId) {
 export async function endSession(request, response) {
   const token = readCookie(request);
   if (token) await db().query('DELETE FROM sessions WHERE token_hash = $1', [tokenHash(token)]);
+  clearSessionCookie(request, response);
+}
+
+export function clearSessionCookie(request, response) {
   response.setHeader('Set-Cookie', cookieHeader(request, '', 0));
 }
 
@@ -63,14 +67,17 @@ export async function currentUser(request) {
 
 // Accepts only JSON POSTs. Browsers cannot send a cross-site JSON request without
 // a CORS preflight, which these endpoints never approve, so this also blocks CSRF.
-export async function readJson(request) {
+export async function readJson(request, maxLength = 10_000) {
   if (request.method !== 'POST') throw httpError(405, 'Use POST.');
   if (!String(request.headers['content-type'] || '').includes('application/json')) throw httpError(415, 'Send JSON.');
-  if (request.body && typeof request.body === 'object') return request.body;
+  if (request.body && typeof request.body === 'object') {
+    if (JSON.stringify(request.body).length > maxLength) throw httpError(413, 'Request is too large.');
+    return request.body;
+  }
   let raw = '';
   for await (const chunk of request) {
     raw += chunk;
-    if (raw.length > 10_000) throw httpError(413, 'Request is too large.');
+    if (raw.length > maxLength) throw httpError(413, 'Request is too large.');
   }
   try {
     return JSON.parse(raw || '{}');
