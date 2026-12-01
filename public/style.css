@@ -445,3 +445,15 @@ dd { margin: 0 0 10px; }
 .place-details dd { margin: 0; }
 .live-map { z-index: 0; height: 380px; overflow: hidden; border: 1px solid #d6ccb8; border-radius: 16px; background: #e4ded2; }
 .place-map figcaption { margin-top: 8px; }
+
+/* Restaurant cards on Find food */
+.spot-foods { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid #eee6d6; }
+.spot-foods li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed #e6dcc8; }
+.food-name { color: var(--forest-ink); font-size: .98rem; font-weight: 600; }
+.food-price { flex: none; color: var(--forest-ink); font-weight: 800; }
+.food-price.is-missing { color: #8a7b58; font-size: .82rem; font-weight: 700; }
+.spot-more { margin: 8px 0 0; color: var(--muted); font-size: .85rem; }
+.spot-hours { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #f6f0e4; color: var(--muted); font-size: .9rem; }
+.spot-card .meal-meta { margin-top: 16px; }
+.spot-card .price-badge { font-size: 1.1rem; }
+.spot-card.is-compact .meal-body h3 { font-size: 1.35rem; }

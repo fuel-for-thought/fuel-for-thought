@@ -57,56 +57,73 @@ function start() {
     protein: ({ meal }) => meal.tags.includes('High protein'),
   };
   const LAST = 1e9;
-  const price = item => item.meal.price ?? LAST;
-  const walk = item => item.place.walkMinutes ?? LAST;
-  const byName = (a, b) => a.meal.name.localeCompare(b.meal.name);
+  const MEAL_FILTERS = ['under10', 'vegetarian', 'protein'];
+  const cheapest = meals => Math.min(...meals.map(meal => meal.price ?? LAST));
+  const walk = card => card.place.walkMinutes ?? LAST;
+  const byName = (a, b) => a.place.name.localeCompare(b.place.name);
+  const hasPhoto = card => Number(card.place.meals.some(meal => meal.image));
   const SORTS = {
-    // Meals with a photo first, then meals with a known price, then the shortest walk.
-    recommended: (a, b) => Number(Boolean(b.meal.image)) - Number(Boolean(a.meal.image))
-      || Number(b.meal.price !== null) - Number(a.meal.price !== null) || walk(a) - walk(b) || byName(a, b),
-    price: (a, b) => price(a) - price(b) || walk(a) - walk(b) || byName(a, b),
-    walk: (a, b) => walk(a) - walk(b) || price(a) - price(b) || byName(a, b),
+    // Places with a photo first, then known prices, then any menu, then the shortest walk.
+    recommended: (a, b) => hasPhoto(b) - hasPhoto(a)
+      || Number(cheapest(b.meals) < LAST) - Number(cheapest(a.meals) < LAST)
+      || Number(b.meals.length > 0) - Number(a.meals.length > 0) || walk(a) - walk(b) || byName(a, b),
+    price: (a, b) => cheapest(a.meals) - cheapest(b.meals) || walk(a) - walk(b) || byName(a, b),
+    walk: (a, b) => walk(a) - walk(b) || cheapest(a.meals) - cheapest(b.meals) || byName(a, b),
     name: byName,
   };
 
-  function visibleMeals() {
-    return state.places
-      .flatMap(place => place.meals.map(meal => ({ meal, place })))
-      .filter(({ meal, place }) => matchesQuery([meal.name, ...meal.tags, place.name, place.locationName, place.area].join(' ')))
-      .filter(item => [...state.filters].every(key => FILTERS[key](item)))
-      .sort(SORTS[state.sort] || SORTS.recommended);
+  // One card per place. With a search or a food filter on, the card lists the foods that match.
+  function visiblePlaces() {
+    const mealFilters = [...state.filters].filter(key => MEAL_FILTERS.includes(key));
+    return state.places.flatMap(place => {
+      if (state.filters.has('walk') && !FILTERS.walk({ place })) return [];
+      const placeMatches = matchesQuery([place.name, place.category, place.locationName, place.area, ...place.tags].join(' '));
+      const meals = place.meals
+        .filter(meal => placeMatches || matchesQuery([meal.name, ...meal.tags].join(' ')))
+        .filter(meal => mealFilters.every(key => FILTERS[key]({ meal, place })));
+      if (!meals.length && (mealFilters.length || !placeMatches)) return [];
+      return [{ place, meals }];
+    }).sort(SORTS[state.sort] || SORTS.recommended);
   }
 
-  // "Ba-Le · Hemenway Hall", but just "Campus Center Food Court" when the name already says where.
-  const placeLine = place => (place.name.includes(shortWhere(place)) ? place.name : `${place.name} · ${shortWhere(place)}`);
+  function foodRow(meal) {
+    const price = meal.price !== null ? `<span class="food-price">${money(meal.price)}</span>`
+      : `<span class="food-price is-missing">${esc(meal.priceNote || 'Add price')}</span>`;
+    return `<li><span class="food-name">${esc(meal.name)}</span>${price}</li>`;
+  }
 
-  function card({ meal, place }) {
+  function card({ place, meals }) {
+    const shown = [...meals].sort((a, b) => Number(b.price !== null) - Number(a.price !== null)).slice(0, 3);
+    const more = meals.length - shown.length;
+    const photoMeal = meals.find(meal => meal.image) || place.meals.find(meal => meal.image);
+    const { photo, icon } = mealVisual(photoMeal || { name: place.category, tags: place.tags }, place);
+    const from = cheapest(meals);
     const where = place.walkMinutes !== null ? `${place.walkMinutes} min walk` : place.area;
-    const priceBadge = meal.price !== null ? `<span class="price-badge">${money(meal.price)}</span>`
-      : meal.priceNote ? `<span class="price-badge is-note">${esc(meal.priceNote)}</span>`
-        : '<span class="price-badge is-missing">Add price</span>';
-    const { photo, icon } = mealVisual(meal, place);
-    return `<article class="meal-card${photo ? '' : ' is-compact'}">
-      <a class="meal-link" href="${placeUrl(place.slug)}#menu">
+    const foods = shown.length
+      ? `<ul class="spot-foods">${shown.map(foodRow).join('')}</ul>${more > 0 ? `<p class="spot-more">+ ${more} more on the menu</p>` : ''}`
+      : `<p class="spot-hours">${esc(place.hours || 'Menu coming soon')}</p>`;
+    return `<article class="meal-card spot-card${photo ? '' : ' is-compact'}">
+      <a class="meal-link" href="${placeUrl(place.slug)}">
         ${photo || ''}
         <div class="meal-body">
           <div class="meal-head">${icon || ''}<div>
-            <h3>${esc(meal.name)}</h3>
-            <p class="meal-place">${esc(placeLine(place))}</p>
+            <h3>${esc(place.name)}</h3>
+            <p class="meal-place">${esc(place.category)} · ${esc(shortWhere(place))}</p>
           </div></div>
-          <div class="meal-meta">${priceBadge}<span class="meta-divider" aria-hidden="true"></span><span class="walk">${icons.walk}${esc(where)}</span></div>
+          ${foods}
+          <div class="meal-meta">${from < LAST ? `<span class="price-badge">From ${money(from)}</span><span class="meta-divider" aria-hidden="true"></span>` : ''}<span class="walk">${icons.walk}${esc(where)}</span></div>
         </div>
       </a>
     </article>`;
   }
 
   function renderMeals() {
-    const items = visibleMeals();
-    grid.innerHTML = items.map(card).join('');
-    els.empty.hidden = items.length > 0;
-    const total = state.places.reduce((sum, place) => sum + place.meals.length, 0);
-    els.status.textContent = items.length === total ? `${total} meals from ${state.places.length} places`
-      : items.length ? `Showing ${items.length} of ${total} meals` : 'No meals match';
+    const cards = visiblePlaces();
+    grid.innerHTML = cards.map(card).join('');
+    els.empty.hidden = cards.length > 0;
+    const filtered = state.query || state.filters.size;
+    els.status.textContent = !cards.length ? 'No places match'
+      : filtered ? `Showing ${cards.length} of ${state.places.length} places` : `${state.places.length} places on and near campus`;
   }
 
   function renderPlaces() {
