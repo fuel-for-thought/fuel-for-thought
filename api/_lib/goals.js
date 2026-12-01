@@ -20,16 +20,17 @@ const number = (value, { min, max, integer = false, optional = false }, message)
 // Returns a clean goals record, or throws a 400 with a message the form can show.
 export function cleanGoals(body) {
   const nutrition = String(body.nutrition ?? '');
-  if (!NUTRITION.includes(nutrition)) throw httpError(400, 'Choose a nutrition goal.');
+  if (nutrition && !NUTRITION.includes(nutrition)) throw httpError(400, 'Choose a nutrition goal from the list.');
   const notes = String(body.notes ?? '').trim();
   if (notes.length > NOTES_MAX) throw httpError(400, `Keep the filter note to ${NOTES_MAX} characters or fewer.`);
+  const budget = number(body.budget, { min: 0, max: 1000, optional: true }, 'Enter a weekly budget from $0 to $1,000, or leave it blank.');
   return {
-    budget: Math.round(number(body.budget, { min: 0, max: 1000 }, 'Enter a weekly budget from $0 to $1,000.') * 100) / 100,
-    nutrition,
+    budget: budget === null ? null : Math.round(budget * 100) / 100,
+    nutrition: nutrition || null,
     calories: number(body.calories, { min: 500, max: 10000, integer: true, optional: true }, 'Enter a daily calorie target from 500 to 10,000, or leave it blank.'),
     diet: list(body.diet, DIETS, 'dietary'),
     notes,
     travel: list(body.travel, TRAVEL, 'travel'),
-    trip: number(body.trip, { ...TRIP, integer: true }, `Choose a trip length from ${TRIP.min} to ${TRIP.max} minutes.`),
+    trip: number(body.trip, { ...TRIP, integer: true, optional: true }, `Enter a trip length from ${TRIP.min} to ${TRIP.max} minutes, or leave it blank.`),
   };
 }

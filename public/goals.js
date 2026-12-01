@@ -1,6 +1,8 @@
 // My goals: loads and saves the signed-in student's goals through /api/goals.
 // Signed-out visitors can still preview a plan. Saving sends them to Sign in and keeps
 // their choices as a draft in this browser until they save them to their account.
+import { goalFilters, MEALS_PER_WEEK } from './goal-filters.js';
+
 const form = document.querySelector('#goals-form');
 const status = document.querySelector('#goals-status');
 const saveButton = document.querySelector('#goals-save');
@@ -64,14 +66,21 @@ function becomeGuest(message) {
 }
 
 function updatePlan() {
-  const { budget, trip, diet, travel, nutrition } = read();
-  document.querySelector('#plan-budget').textContent = dollars.format(Number(budget));
-  document.querySelector('#meal-budget').textContent = dollars.format(Number(budget) / 14) + ' per meal';
-  document.querySelector('#trip-time').textContent = trip;
-  document.querySelector('#plan-food').textContent = [nutrition + ' options', ...diet.map(label => label.toLowerCase())].join(', ') + '.';
-  document.querySelector('#plan-travel').textContent = travel.length
-    ? `Within ${trip} minutes by ${travel.map(label => label.toLowerCase()).join(', ')}.`
-    : `Within ${trip} minutes. No travel modes selected.`;
+  const goals = read();
+  const budget = Number(goals.budget);
+  document.querySelector('#plan-budget').innerHTML = goals.budget && budget > 0
+    ? `${dollars.format(budget)} a week works out to about <strong>${dollars.format(budget / MEALS_PER_WEEK)} per meal</strong> for two meals a day.`
+    : 'Add a weekly budget to see what you can spend per meal.';
+  const food = [goals.nutrition, ...goals.diet].filter(Boolean).map(label => label.toLowerCase());
+  document.querySelector('#plan-food').textContent = food.length ? `Food: ${food.join(', ')}.` : 'No food preferences yet.';
+  const modes = goals.travel.map(label => label.toLowerCase()).join(', ');
+  document.querySelector('#plan-travel').textContent = goals.trip
+    ? `Up to ${goals.trip} minutes${modes ? ` by ${modes}` : ''}.`
+    : modes ? `Getting there by ${modes}. No trip limit yet.` : 'No trip limit yet.';
+  const filters = goalFilters(goals);
+  document.querySelector('#plan-filter').textContent = filters.active
+    ? `Find food will show ${filters.used.join(', ')}.${filters.unchecked.length ? ` It can't check ${filters.unchecked.join(', ')} yet, since menus don't list it.` : ''}`
+    : 'Pick a budget, a diet or a walking limit and Find food will filter by it.';
 }
 
 async function load() {
@@ -102,6 +111,7 @@ async function load() {
 
 form.addEventListener('input', () => {
   updatePlan();
+  if (guest) writeDraft(read());
   if (!guest && status.dataset.kind === 'success') show('You have unsaved changes.', 'info');
 });
 
@@ -141,6 +151,13 @@ form.addEventListener('submit', async event => {
   } finally {
     saveButton.disabled = false;
   }
+});
+
+document.querySelector('#goals-clear').addEventListener('click', () => {
+  form.reset();
+  updatePlan();
+  if (guest) writeDraft(read());
+  else show('Cleared. Save to keep it that way.', 'info');
 });
 
 updatePlan();
