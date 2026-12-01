@@ -1,0 +1,61 @@
+# Places, prices and the map
+
+## Where the starting data comes from
+
+`api/_lib/places-data.js` lists 19 real places, checked December 2026:
+
+- 16 on campus (Paradise Palms Café, Campus Center, Hemenway Hall, the two dining halls, Food Truck Row and the Shidler coffee counter). Names, hours and menus come from UH Mānoa Food and Dining Services: https://manoa.hawaii.edu/food/places-to-eat/
+- 3 in Mōʻiliʻili: Down to Earth (2525 S King St), Yama’s Fish Market (2332 Young St) and Waiola Shave Ice (2135 Waiola St).
+
+A meal only has a price when a source lists one, and the source and date are stored with it. Most campus menus don't publish prices, so those meals show **Add price** until a student reports one.
+
+Hours and food truck days change every semester. Update them in the database, or in `places-data.js` before a new seed.
+
+## How places get on the map
+
+There are no hand-typed coordinates. Each place has a `locate` hint: a name, a building, or a street address. The first time the API loads places, it sends one request to the free Overpass API (OpenStreetMap) for the area around campus, matches every hint, and saves `lat`, `lng` and `osm_ref` on the restaurant row.
+
+- If a place isn't found, it stays in the list without a pin. The server tries again after 30 minutes, up to 6 times.
+- To fix a pin by hand, set `lat` and `lng` on the row. Saved coordinates are never overwritten.
+- To force a fresh lookup after adding places: `DELETE FROM app_meta WHERE key = 'osm_lookup';`
+- Walk times are measured from the Campus Center building, or from the student after they tap **Use my location**. They are estimates: straight-line distance × 1.3, at 80 m a minute.
+
+## Adding or changing places
+
+**In the database (quickest):**
+
+```sql
+INSERT INTO restaurants (slug, name, location_name, address, area, category, hours, source_url, locate)
+VALUES ('place-slug', 'Place Name', 'Cross streets or building', '1234 S King St, Honolulu, HI 96826', 'Mōʻiliʻili',
+        'What they serve', 'Mon–Fri 10 am–8 pm', 'https://where-you-checked',
+        '{"names": ["Place Name"], "housenumber": "1234", "street": "King"}');
+
+INSERT INTO meals (restaurant_id, name, price_cents, tags, price_source, price_source_url, price_checked)
+SELECT id, 'Menu item', 1250, '{Vegetarian}', 'Posted menu', 'https://where-you-checked', '2026-12-01'
+FROM restaurants WHERE slug = 'place-slug';
+```
+
+Then run the `DELETE FROM app_meta …` line above so the new place gets looked up.
+
+**In code:** add the place to `RESTAURANTS` in `places-data.js`, bump `SEED_VERSION`, and deploy. The seed only inserts rows that don't exist yet (matched by `slug`, and meals by name), so edits and deletions the team made in the database stay.
+
+Meal photos live in `public/images/meals/<name>.jpg`; set a meal's `image` to `<name>`. Photos show the kind of dish, not the exact item. The three photos come from the team's front-page mockup.
+
+## API routes
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/restaurants` | Every place with its meals, coordinates, walk time from Campus Center and cheapest known price. |
+| `GET /api/restaurants?slug=…` | One place, or 404. |
+| `GET /api/nearby?lat=…&lng=…&radius=800` | Other places to eat around a point in Hawaiʻi, from OpenStreetMap (or Yelp when `YELP_API_KEY` is set). Cached by Vercel's CDN for a day. |
+| `POST /api/meal-prices` `{ "mealId": 12, "price": 13.5 }` | A signed-in student reports what they paid. The newest report is what everyone sees. |
+
+## Yelp
+
+Yelp's API (now the Yelp Places API) isn't free anymore: there's a 30-day trial with 5,000 calls, it asks for a business email, and plans start around $229 a month after that. That's why the app uses OpenStreetMap by default. To try Yelp during a trial, add `YELP_API_KEY` in Vercel's environment variables and redeploy; the nearby search switches over and links each result to its Yelp page, as Yelp's display rules require. Yelp data is cached for at most an hour.
+
+## Credits
+
+- Map data © OpenStreetMap contributors, under the Open Database License. Places come from the Overpass API (overpass-api.de, with overpass.private.coffee as a backup).
+- Map tiles © CARTO. To use OpenStreetMap's own tiles instead, change `TILES` in `public/food-common.js`.
+- Map library: Leaflet (BSD-2-Clause). Font: Plus Jakarta Sans (SIL Open Font License, copied to `dist/fonts/OFL.txt`).

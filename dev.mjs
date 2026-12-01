@@ -14,7 +14,10 @@ if (existsSync('.env.local')) {
 const apiRoot = fileURLToPath(new URL('./api', import.meta.url));
 
 const root = fileURLToPath(new URL('./dist', import.meta.url));
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+const types = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.map': 'application/json', '.txt': 'text/plain; charset=utf-8',
+};
 const port = Number(process.env.PORT || 3000);
 
 createServer(async (request, response) => {
