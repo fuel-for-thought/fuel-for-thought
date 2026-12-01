@@ -118,6 +118,10 @@ async function seed() {
        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
       [JSON.stringify(SEED_VERSION)],
     );
+    // Version 2: plain hyphens instead of en and em dashes in text that was already saved.
+    const dashes = column => `${column} = replace(replace(${column}, '–', '-'), '—', '-')`;
+    await client.query(`UPDATE restaurants SET ${['name', 'location_name', 'address', 'category', 'hours', 'description'].map(dashes).join(', ')}`);
+    await client.query(`UPDATE meals SET ${['name', 'price_note', 'price_source'].map(dashes).join(', ')}`);
     // New places should be looked up right away.
     await client.query(`DELETE FROM app_meta WHERE key = 'osm_lookup'`);
     await client.query('COMMIT');
