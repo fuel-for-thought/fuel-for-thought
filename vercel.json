@@ -2,5 +2,13 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "cleanUrls": true
+  "cleanUrls": true,
+  "functions": {
+    "api/restaurants.js": {
+      "maxDuration": 30
+    },
+    "api/nearby.js": {
+      "maxDuration": 30
+    }
+  }
 }

@@ -1,5 +1,7 @@
-import { cp, mkdir, writeFile } from 'node:fs/promises';
+import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { goals, pokeDetails } from './milestone-pages.mjs';
+import { foodPage, placePage } from './food-pages.mjs';
+import { icons } from './public/icons.js';
 
 const posts = [
   ['KE', 'kalani_eats', '2 hours ago', 'Mānoa Poke Stop', 5, 'Ask for the ¼ lb with no rice and add a side of edamame. $19 and around 49 g of protein, an 8-minute walk from Hamilton.', ['High protein', 'Budget'], 24],
@@ -42,25 +44,11 @@ const community = `<div class="columns"><section aria-label="Community posts">
   <section class="panel"><h2>Posting guidelines</h2><p>Share what you paid, what you ordered and how you got there. Keep it kind. Moderators remove posts that target people or businesses.</p></section>
 </aside></div>`;
 
-const picks = [[0, 'from $8', '8 min walk'], [2, 'from $3', '18 min walk'], [1, 'from $2', '42 min walk']];
-const firstSentence = text => text.split('. ')[0].replace(/\.?$/, '.');
-const landing = `<section class="hero"><div class="wrap">
-  <h1>Good food near Mānoa that won’t wreck your budget.</h1>
-  <p class="lead">Real prices, walk times and tips from other UH students.</p>
-  <div class="hero-actions"><a class="button button-gold" href="/find-food">Find food</a><a class="hero-link" href="/sign-in">Sign in</a></div>
-</div></section>
-<section class="picks"><div class="wrap">
-  <div class="picks-head"><h2>What students are eating this week</h2><a href="/community">See all posts</a></div>
-  <ul class="pick-list">${picks.map(([i, price, walk]) => `<li>
-    <a href="${detail(i)}">${posts[i][3]}</a><span class="pick-meta">${price} · ${walk}</span>
-    <p>“${firstSentence(posts[i][5])}” <span class="pick-by">${posts[i][1]}</span></p>
-  </li>`).join('')}</ul>
-</div></section>`;
-
 const pages = [
-  ['', 'Home', '', landing],
+  ['', 'Find food near Mānoa', '', foodPage],
   ['community', 'Community', 'Food finds from other UH students. Sign in to share a food find.', community],
-  ['find-food', 'Find food', 'Explore affordable meals near UH Mānoa.', `<div class="place-list">${posts.map((post, index) => `<article class="panel"><h2>${link(post[3], detail(index))}</h2><p>${post[5]}</p></article>`).join('')}</div><p class="fine">Sample listings for Milestone 1.</p>`],
+  ['find-food', 'Find food', '', foodPage],
+  ['place', 'Place', '', placePage],
   ['my-goals', 'My goals', 'Tell us your budget, how you want to eat, and how you get around.', goals],
   ['my-profile', 'My profile', '', `
   <p id="profile-status" role="status">Loading your account…</p>
@@ -151,20 +139,50 @@ const pages = [
   </div>`],
 ];
 
+// Pages without the blue title banner build their own top section.
+const bare = new Set(['', 'find-food', 'place']);
+const maps = new Set(['', 'find-food', 'place']);
+const pageScripts = { '': '/food.js', 'find-food': '/food.js', place: '/place.js', 'my-goals': '/goals.js' };
+const current = (href, slug) => href === '/' + slug || (href === '/find-food' && slug === '');
+
+const header = slug => `<header class="site-nav"><nav class="wrap nav-inner" aria-label="Main navigation">
+<a href="/" class="brand"><img class="brand-logo" src="/images/hibiscus.png" alt="" width="34" height="32"><span class="brand-name">Fuel for Thought</span></a>
+<span class="brand-tag">UH Mānoa</span>
+<div class="nav-links">${tabs.map(([label, href]) => `<a href="${href}"${current(href, slug) ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</div>
+<div class="nav-icons">
+<a class="nav-icon" href="/my-profile" aria-label="Saved posts" title="Saved posts">${icons.bookmark}</a>
+<a class="signin" id="auth-nav" href="/sign-in">${icons.user}<span>Sign in</span></a>
+</div>
+</nav></header>`;
+
+await rm('dist', { recursive: true, force: true });
 await mkdir('dist', { recursive: true });
 await cp('public', 'dist', { recursive: true });
+// Map library and web font come from npm (installed with `npm install`), so they're served from this site.
+await cp('node_modules/leaflet/dist', 'dist/vendor/leaflet', { recursive: true });
+await mkdir('dist/fonts', { recursive: true });
+for (const subset of ['latin', 'latin-ext']) {
+  await cp(`node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-${subset}-wght-normal.woff2`, `dist/fonts/plus-jakarta-sans-${subset}.woff2`);
+}
+await cp('node_modules/@fontsource-variable/plus-jakarta-sans/LICENSE', 'dist/fonts/OFL.txt');
+
 for (const [slug, title, subtitle, content] of pages) {
+  const head = [
+    '<link rel="stylesheet" href="/style.css">',
+    maps.has(slug) ? '<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">' : '',
+    '<script type="module" src="/community.js"></script><script type="module" src="/auth-nav.js"></script>',
+    pageScripts[slug] ? `<script type="module" src="${pageScripts[slug]}"></script>` : '',
+  ].join('');
   await writeFile(`dist/${slug || 'index'}.html`, `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title} | Fuel for Thought</title><link rel="stylesheet" href="/style.css"><script type="module" src="/community.js"></script><script type="module" src="/auth-nav.js"></script>${slug === 'my-goals' ? '<script type="module" src="/goals.js"></script>' : ''}</head>
-<body>
-<header class="site-nav"><nav class="wrap" aria-label="Main navigation">
-<a href="/" class="brand">Fuel for Thought</a>
-${tabs.map(([label, href]) => `<a href="${href}"${href === '/' + slug ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
-<a class="signin" id="auth-nav" href="/sign-in">Sign in</a>
-</nav></header>
-<main>${slug === '' ? content : `<header class="banner"><div class="wrap${slug === 'place-1' ? ' place-banner' : ''}">
+<title>${title} | Fuel for Thought</title>
+<link rel="icon" href="/images/favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/images/favicon-180.png">
+<link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+${head}</head>
+<body class="page-${slug || 'home'}">
+${header(slug)}
+<main>${bare.has(slug) ? content : `<header class="banner"><div class="wrap${slug === 'place-1' ? ' place-banner' : ''}">
 ${slug === 'place-1' ? '<a class="back-results" href="/find-food">Back to results</a>' : ''}
 <div><h1>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ''}</div>
 ${slug === 'place-1' ? '<a class="button" href="/sign-in">♥ Save to favorites</a>' : ''}

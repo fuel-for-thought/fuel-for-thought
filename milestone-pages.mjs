@@ -39,7 +39,7 @@ export const goals = `<div class="columns goals-layout">
   <p><span id="plan-budget">$60.00</span> a week works out to about <strong id="meal-budget">$4.29 per meal</strong> for two meals a day.</p>
   <p id="plan-food">High protein options, dairy-free.</p>
   <p id="plan-travel">Within 20 minutes by walk, bus.</p>
-  <a class="button" href="/find-food">Browse sample food</a>
+  <a class="button" href="/find-food">Find food</a>
 </aside>
 </div>`;
 

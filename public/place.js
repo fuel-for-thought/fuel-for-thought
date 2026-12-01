@@ -1,0 +1,201 @@
+// Place page: /place?slug=… shows one place's menu, prices, hours and map, and lets
+// signed-in students report what they paid.
+import { distanceMeters, formatMiles, hasPoint } from './geo.js';
+import { L, createMap, esc, getJson, money, originIcon, pinIcon, safeUrl } from './food-common.js';
+
+const heading = document.querySelector('#place-name');
+if (heading) start();
+
+const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const hostOf = url => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+};
+
+async function start() {
+  const $ = selector => document.querySelector(selector);
+  const els = {
+    sub: $('#place-sub'),
+    status: $('#place-status'),
+    body: $('#place-body'),
+    stats: $('#place-stats'),
+    rows: $('#menu-rows'),
+    menuNote: $('#menu-note'),
+    description: $('#place-description'),
+    details: $('#place-details'),
+    map: $('#place-map'),
+    caption: $('#place-map-caption'),
+  };
+
+  const problem = message => {
+    document.title = 'Place not found | Fuel for Thought';
+    heading.textContent = 'Place not found';
+    els.status.innerHTML = `${esc(message)} <a href="/find-food">Browse places to eat</a>.`;
+  };
+
+  const slug = new URLSearchParams(location.search).get('slug');
+  if (!slug) return problem('Pick a place from Find food to see its menu.');
+
+  let data;
+  try {
+    data = await getJson('/api/restaurants?slug=' + encodeURIComponent(slug));
+  } catch (error) {
+    return problem(error.status === 404 ? 'We couldn’t find that place. It may have been removed or renamed.' : 'This place couldn’t load right now. Try refreshing the page.');
+  }
+  const { restaurant: place, origin } = data;
+
+  function priceCell(meal) {
+    if (meal.price === null) return `<span class="price-missing">${esc(meal.priceNote || 'Not reported yet')}</span>`;
+    let note = '';
+    if (meal.reportedAt) {
+      note = `Reported by a student, ${dateFormat.format(new Date(meal.reportedAt))}`;
+    } else if (meal.priceSource) {
+      const checked = meal.priceChecked ? `, checked ${monthFormat.format(new Date(meal.priceChecked))}` : '';
+      note = safeUrl(meal.priceSourceUrl)
+        ? `<a href="${esc(meal.priceSourceUrl)}" target="_blank" rel="noopener">${esc(meal.priceSource)}</a>${checked}`
+        : esc(meal.priceSource) + checked;
+    }
+    return `<strong>${money(meal.price)}</strong>${note ? `<span class="price-note">${meal.reportedAt ? esc(note) : note}</span>` : ''}`;
+  }
+
+  const reportButton = meal => (meal.id ? `<button class="report-button" type="button" data-meal="${meal.id}">Report price</button>` : '');
+
+  function renderStats() {
+    const prices = place.meals.map(meal => meal.price).filter(price => price !== null);
+    const from = prices.length ? money(Math.min(...prices)) : 'Not reported';
+    const stats = [
+      ['Meals from', from],
+      [`Walk from ${origin.name}`, place.walkMinutes !== null ? `${place.walkMinutes} min` : 'Not mapped yet'],
+      ['Distance', place.distanceM !== null ? formatMiles(place.distanceM) : place.area],
+      place.area === 'On campus' ? ['Meal plan', place.mealPlan ? 'Accepted' : 'Not accepted'] : ['Area', place.area],
+    ];
+    els.stats.innerHTML = stats.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('');
+  }
+
+  function renderMenu() {
+    els.rows.innerHTML = place.meals.map(meal => `<tr data-meal="${meal.id ?? ''}">
+      <th scope="row">${esc(meal.name)}${meal.tags.length ? `<div>${meal.tags.map(tag => `<span class="tag">${esc(tag)}</span>`).join('')}</div>` : ''}</th>
+      <td class="price-cell">${priceCell(meal)}</td>
+      <td class="report-cell">${reportButton(meal)}</td>
+    </tr>`).join('') || '<tr><td colspan="3" class="price-missing">No menu items yet. Check back soon.</td></tr>';
+    const canReport = place.meals.some(meal => meal.id);
+    els.menuNote.textContent = canReport
+      ? 'Prices change. If you paid something different, report it so other students see the current price.'
+      : 'Prices change, so confirm at the counter.';
+  }
+
+  function renderAbout() {
+    els.description.textContent = place.description || `${place.category} ${place.area === 'On campus' ? 'on the UH Mānoa campus' : `in ${place.area}`}.`;
+    const details = [
+      ['Hours', place.hours],
+      ['Where', place.locationName],
+      ['Address', place.address],
+      ['Source', safeUrl(place.source) ? `<a href="${esc(place.source)}" target="_blank" rel="noopener">${esc(hostOf(place.source))}</a>` : ''],
+    ].filter(([, value]) => value);
+    els.details.innerHTML = details.map(([label, value]) => `<dt>${esc(label)}</dt><dd>${label === 'Source' ? value : esc(value)}</dd>`).join('');
+  }
+
+  function renderMap() {
+    if (!hasPoint(place)) {
+      els.map.hidden = true;
+      els.caption.textContent = 'This place isn’t on the map yet. Its location is looked up from OpenStreetMap and fills in automatically.';
+      return;
+    }
+    const map = createMap(els.map, place, 17);
+    L.marker([place.lat, place.lng], { icon: pinIcon(), title: place.name }).bindPopup(`<strong class="popup-title">${esc(place.name)}</strong>${esc(place.locationName || place.address || '')}`).addTo(map);
+    if (hasPoint(origin) && distanceMeters(origin, place) > 60) {
+      L.marker([origin.lat, origin.lng], { icon: originIcon(), keyboard: false }).bindTooltip(origin.name).addTo(map);
+      if (distanceMeters(origin, place) < 4000) map.fitBounds(L.latLngBounds([[place.lat, place.lng], [origin.lat, origin.lng]]), { padding: [40, 40], maxZoom: 18 });
+    }
+    const directions = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}&travelmode=walking`;
+    const osm = `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=19/${place.lat}/${place.lng}`;
+    els.caption.innerHTML = `<a href="${directions}" target="_blank" rel="noopener">Walking directions</a> · <a href="${osm}" target="_blank" rel="noopener">Open in OpenStreetMap</a>`;
+  }
+
+  // Reporting a price: the button turns into a small form in the same row.
+  function closeReport(cell, meal) {
+    cell.innerHTML = reportButton(meal);
+  }
+
+  function openReport(button) {
+    const cell = button.closest('td');
+    const row = button.closest('tr');
+    const meal = place.meals.find(item => String(item.id) === button.dataset.meal);
+    cell.innerHTML = `<form class="report-form" novalidate>
+      <label class="visually-hidden" for="report-${meal.id}">Price you paid for ${esc(meal.name)}, in dollars</label>
+      <input id="report-${meal.id}" type="number" inputmode="decimal" min="0.50" max="100" step="0.01" placeholder="$0.00" required>
+      <button type="submit">Save</button><button type="button" data-cancel>Cancel</button>
+    </form><span class="report-status" role="status"></span>`;
+    const form = cell.querySelector('form');
+    const input = form.querySelector('input');
+    const status = cell.querySelector('.report-status');
+    input.focus();
+
+    form.querySelector('[data-cancel]').addEventListener('click', () => {
+      closeReport(cell, meal);
+      cell.querySelector('button')?.focus();
+    });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const price = Number(input.value);
+      if (!input.value || !Number.isFinite(price) || price < 0.5 || price > 100) {
+        status.dataset.kind = 'error';
+        status.textContent = 'Enter a price from $0.50 to $100.';
+        return input.focus();
+      }
+      const submit = form.querySelector('[type=submit]');
+      submit.disabled = true;
+      status.dataset.kind = 'info';
+      status.textContent = 'Saving…';
+      try {
+        const response = await fetch('/api/meal-prices', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mealId: meal.id, price: Math.round(price * 100) / 100 }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          const next = encodeURIComponent(location.pathname + location.search + '#menu');
+          status.dataset.kind = 'error';
+          status.innerHTML = `<a href="/sign-in?next=${next}">Sign in</a> with your UH account to report prices.`;
+          submit.disabled = false;
+          return;
+        }
+        if (!response.ok) throw new Error(result.error || 'That price didn’t save. Try again.');
+        Object.assign(meal, { price: result.price, reportedAt: result.reportedAt, reports: result.reports, priceSource: null });
+        row.querySelector('.price-cell').innerHTML = priceCell(meal);
+        closeReport(cell, meal);
+        cell.insertAdjacentHTML('beforeend', '<span class="report-status" role="status">Thanks! Price saved.</span>');
+        renderStats();
+      } catch (error) {
+        status.dataset.kind = 'error';
+        status.textContent = error instanceof TypeError ? 'We couldn’t reach the server. Try again.' : error.message;
+        submit.disabled = false;
+      }
+    });
+  }
+
+  els.rows.addEventListener('click', event => {
+    const button = event.target.closest('.report-button');
+    if (button) openReport(button);
+  });
+
+  document.title = `${place.name} | Fuel for Thought`;
+  heading.textContent = place.name;
+  els.sub.textContent = [place.category, place.locationName || place.area].filter(Boolean).join(' · ');
+  renderStats();
+  renderMenu();
+  renderAbout();
+  els.body.hidden = false;
+  try {
+    renderMap();
+  } catch (error) {
+    console.error(error);
+    els.caption.textContent = 'The map couldn’t load.';
+  }
+  if (location.hash === '#menu') document.querySelector('#menu').scrollIntoView();
+}

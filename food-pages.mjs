@@ -1,0 +1,114 @@
+import { icons } from './public/icons.js';
+
+// The home page and /find-food: search, filters, meal cards, and a map of places to eat.
+// public/food.js fills in the meals and the map from /api/restaurants.
+const chips = [
+  ['under10', icons.tag, 'Under $10'],
+  ['walk', icons.walk, 'Walk from campus'],
+  ['vegetarian', icons.leaf, 'Vegetarian'],
+  ['protein', icons.dumbbell, 'High protein'],
+];
+const loadingCard = `<div class="meal-card is-loading" aria-hidden="true"><div class="meal-photo"></div><div class="meal-body"><span></span><span></span><span></span></div></div>`;
+
+export const foodPage = `<section class="food-hero">
+  <img class="hero-leaf" src="/images/monstera.png" alt="" width="314" height="144">
+  <div class="wrap">
+    <h1>Find food near Mānoa</h1>
+    <form class="food-search" id="food-search" role="search">
+      <label class="search-field">
+        <span class="visually-hidden">Search meals or places</span>
+        ${icons.search}
+        <input id="food-query" type="search" name="q" placeholder="Search meals or places" autocomplete="off" enterkeyhint="search">
+      </label>
+      <button class="search-button" type="submit">Search</button>
+    </form>
+    <div class="food-tools">
+      <div class="chips" role="group" aria-label="Filter meals">
+        ${chips.map(([key, icon, label]) => `<button class="chip" type="button" data-filter="${key}" aria-pressed="false">${icon}<span>${label}</span></button>`).join('\n        ')}
+      </div>
+      <label class="sort-select">
+        <span class="visually-hidden">Sort meals</span>
+        <select id="food-sort">
+          <option value="recommended">Sort by</option>
+          <option value="price">Price: low to high</option>
+          <option value="walk">Shortest walk</option>
+          <option value="name">Name: A to Z</option>
+        </select>
+      </label>
+    </div>
+  </div>
+</section>
+<section class="food-results" aria-labelledby="results-heading">
+  <div class="wrap">
+    <div class="results-head">
+      <h2 id="results-heading">Meals on and near campus</h2>
+      <p id="results-status" role="status" aria-live="polite">Loading meals…</p>
+    </div>
+    <div class="meal-grid" id="meal-grid">${loadingCard.repeat(6)}</div>
+    <p class="empty-state" id="meal-empty" hidden>No meals match. Try removing a filter or searching for a place.</p>
+    <p class="fine data-note">Prices come from menus we checked or from students who paid them, so confirm at the counter. Photos show the kind of dish, not the exact item. <span id="walk-origin-note">Walk times are estimated from Campus Center.</span></p>
+    <noscript><p class="empty-state">Turn on JavaScript to see meals and the map.</p></noscript>
+  </div>
+</section>
+<section class="food-map-section" aria-labelledby="map-heading">
+  <div class="wrap">
+    <div class="map-head">
+      <div>
+        <h2 id="map-heading">Places to eat near you</h2>
+        <p>Gold pins are places with menus on Fuel for Thought. Green dots are other places nearby.</p>
+      </div>
+      <div class="map-actions">
+        <button class="pill-button" id="locate-me" type="button">${icons.locate}<span>Use my location</span></button>
+        <button class="pill-button is-quiet" id="search-area" type="button" hidden>${icons.refresh}<span>Search this area</span></button>
+      </div>
+    </div>
+    <p class="map-status" id="map-status" role="status" aria-live="polite"></p>
+    <div class="map-layout">
+      <div class="food-map" id="food-map" role="region" aria-label="Map of places to eat near UH Mānoa"></div>
+      <div class="place-panel">
+        <ol class="place-list" id="place-list" aria-label="Places with menus"></ol>
+        <details class="nearby-details" id="nearby-details" hidden>
+          <summary id="nearby-summary">More places nearby</summary>
+          <ul class="nearby-list" id="nearby-list"></ul>
+          <p class="fine" id="nearby-credit"></p>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>`;
+
+// /place?slug=… — public/place.js loads the place from /api/restaurants?slug=….
+export const placePage = `<header class="banner place-hero">
+  <div class="wrap">
+    <a class="back-results" href="/find-food">Back to Find food</a>
+    <h1 id="place-name">Loading place…</h1>
+    <p id="place-sub"></p>
+  </div>
+</header>
+<div class="wrap content">
+  <p class="place-status" id="place-status" role="status" aria-live="polite"></p>
+  <div id="place-body" hidden>
+    <dl class="place-stats" id="place-stats"></dl>
+    <div class="place-layout">
+      <div>
+        <section id="menu" aria-labelledby="menu-heading">
+          <h2 id="menu-heading">Menu and prices</h2>
+          <table class="menu-table live-menu" aria-labelledby="menu-heading">
+            <thead><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col"><span class="visually-hidden">Report a price</span></th></tr></thead>
+            <tbody id="menu-rows"></tbody>
+          </table>
+          <p class="fine" id="menu-note"></p>
+        </section>
+        <section class="place-about" aria-labelledby="about-heading">
+          <h2 id="about-heading">About this place</h2>
+          <p id="place-description"></p>
+          <dl class="place-details" id="place-details"></dl>
+        </section>
+      </div>
+      <figure class="place-map">
+        <div class="live-map" id="place-map" role="region" aria-label="Map"></div>
+        <figcaption class="fine" id="place-map-caption"></figcaption>
+      </figure>
+    </div>
+  </div>
+</div>`;

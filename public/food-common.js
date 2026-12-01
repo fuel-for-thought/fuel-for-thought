@@ -1,0 +1,62 @@
+// Helpers shared by the Find food page (food.js) and the place page (place.js).
+import * as L from '/vendor/leaflet/leaflet-src.esm.js';
+import { icons } from './icons.js';
+
+export { L };
+
+// Free map tiles from CARTO, drawn from OpenStreetMap data. To switch to OpenStreetMap's own tiles, use
+// 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' and drop `subdomains`.
+const TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+const TILE_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ESCAPES[character]);
+
+export const money = price => (price === null || price === undefined ? null
+  : '$' + (Number.isInteger(price) ? String(price) : price.toFixed(2)));
+
+export const placeUrl = slug => '/place?slug=' + encodeURIComponent(slug);
+
+// Only web links from the data become clickable, never javascript: or other schemes.
+export const safeUrl = url => (/^https?:\/\//i.test(String(url ?? '')) ? String(url) : null);
+
+export async function getJson(url) {
+  const response = await fetch(url, { cache: 'no-store' });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Try refreshing.'), { status: response.status });
+  return data;
+}
+
+// Photos only exist for a few kinds of dish. Everything else gets a tinted tile with an icon.
+const TONES = ['sage', 'sand', 'coral', 'sky'];
+const tone = text => TONES[[...String(text)].reduce((sum, character) => sum + character.codePointAt(0), 0) % TONES.length];
+
+export function mealVisual(meal, place) {
+  if (meal.image) return { photo: `<div class="meal-photo"><img src="/images/meals/${esc(meal.image)}.jpg" alt="" loading="lazy" width="452" height="302"></div>` };
+  const tags = [...(meal.tags || []), ...(place.tags || [])];
+  const icon = tags.includes('Coffee and tea') ? icons.cup
+    : tags.some(tag => ['Poke', 'Plate lunch', 'All you can eat'].includes(tag)) ? icons.bowl : icons.utensils;
+  return { icon: `<span class="meal-icon" data-tone="${tone(place.name + meal.name)}">${icon}</span>` };
+}
+
+// "Paradise Palms Café" for campus spots, the neighborhood for everything else.
+export const shortWhere = place => (place.area === 'On campus' && place.locationName ? place.locationName.split(',')[0] : place.area);
+
+export function createMap(element, center, zoom = 16) {
+  const map = L.map(element, { scrollWheelZoom: false, zoomControl: true }).setView([center.lat, center.lng], zoom);
+  L.tileLayer(TILES, { attribution: TILE_CREDIT, subdomains: 'abcd', maxZoom: 20 }).addTo(map);
+  // Scrolling the page shouldn't zoom the map until someone clicks into it.
+  map.once('focus click', () => map.scrollWheelZoom.enable());
+  return map;
+}
+
+export const pinIcon = (label = '') => L.divIcon({
+  className: 'fft-pin',
+  html: `<span>${label ? `<b>${esc(label)}</b>` : icons.utensils}</span>`,
+  iconSize: [36, 36],
+  iconAnchor: [18, 40],
+  popupAnchor: [0, -38],
+});
+
+export const originIcon = () => L.divIcon({ className: 'fft-origin', html: '<span>UH</span>', iconSize: [40, 40], iconAnchor: [20, 20] });
+export const youIcon = () => L.divIcon({ className: 'fft-you', html: '<span></span>', iconSize: [20, 20], iconAnchor: [10, 10] });

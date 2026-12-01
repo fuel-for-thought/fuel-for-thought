@@ -1,0 +1,17 @@
+// Small inline icons (24×24, drawn with the text color). Used by the page templates and the browser scripts.
+const svg = (paths, label = '') => `<svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true" focusable="false"'}>${paths}</svg>`;
+
+export const icons = {
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>'),
+  tag: svg('<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.3 7.3a1 1 0 0 1-1.4 0z"/><circle cx="8.2" cy="8.2" r="1.4"/>'),
+  walk: svg('<circle cx="13.5" cy="4.2" r="1.8"/><path d="M12.7 7.8 11 14.2l-2.6 6.6M11 14.2l3 2.8.6 3.8M7.8 11.6l4.9-3.8 2 3.4 3 .9"/>'),
+  leaf: svg('<path d="M5 20c-.6-8.6 4.4-15 15-15 .3 9.8-5 15.6-14.4 15"/><path d="M5 20c3-5 6.5-8.3 10.5-10.5"/>'),
+  dumbbell: svg('<path d="M3 10v4M6.5 7v10M17.5 7v10M21 10v4M6.5 12h11"/>'),
+  bookmark: svg('<path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/>'),
+  user: svg('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-3.8 3.8-5.8 7.5-5.8s6.9 2 7.5 5.8"/>'),
+  locate: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>'),
+  refresh: svg('<path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4.5h-4.5"/>'),
+  utensils: svg('<path d="M7 3v18M4.5 3v5.5a2.5 2.5 0 0 0 5 0V3M17.5 21V3c-2.2 1.2-3.5 4-3.5 7.5V13h3.5"/>'),
+  bowl: svg('<path d="M3.5 11h17a8.5 8.5 0 0 1-17 0z"/><path d="M8 7.5c1.2-1.3 2.8-1.3 4 0s2.8 1.3 4 0M8.5 20.5h7"/>'),
+  cup: svg('<path d="M5 8.5h11.5V14a5 5 0 0 1-5 5h-1.5a5 5 0 0 1-5-5z"/><path d="M16.5 10.5h1.2a2.4 2.4 0 0 1 0 4.8h-1.2M8.5 3.5v2M12.5 3.5v2"/>'),
+};

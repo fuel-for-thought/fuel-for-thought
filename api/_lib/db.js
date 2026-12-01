@@ -3,6 +3,8 @@ import pg from 'pg';
 let pool;
 let schemaReady;
 
+export const hasDatabase = () => Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL);
+
 export function db() {
   const connectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!connectionString) throw new Error('DATABASE_URL is not set. Connect a Postgres database in Vercel or add it to .env.local.');
@@ -45,6 +47,52 @@ export function ensureSchema() {
       PRIMARY KEY (user_id, post_id)
     );
     CREATE INDEX IF NOT EXISTS saved_posts_post_id_idx ON saved_posts(post_id);
+    CREATE TABLE IF NOT EXISTS restaurants (
+      id SERIAL PRIMARY KEY,
+      slug TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      location_name TEXT,
+      address TEXT,
+      area TEXT NOT NULL,
+      category TEXT NOT NULL,
+      tags TEXT[] NOT NULL DEFAULT '{}',
+      hours TEXT,
+      description TEXT,
+      meal_plan BOOLEAN NOT NULL DEFAULT false,
+      source_url TEXT,
+      locate JSONB,
+      lat DOUBLE PRECISION,
+      lng DOUBLE PRECISION,
+      osm_ref TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS meals (
+      id SERIAL PRIMARY KEY,
+      restaurant_id INTEGER NOT NULL REFERENCES restaurants(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      price_cents INTEGER CHECK (price_cents > 0),
+      price_note TEXT,
+      tags TEXT[] NOT NULL DEFAULT '{}',
+      image TEXT,
+      price_source TEXT,
+      price_source_url TEXT,
+      price_checked DATE,
+      sort INTEGER NOT NULL DEFAULT 0,
+      UNIQUE (restaurant_id, name)
+    );
+    CREATE TABLE IF NOT EXISTS meal_prices (
+      id SERIAL PRIMARY KEY,
+      meal_id INTEGER NOT NULL REFERENCES meals(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      price_cents INTEGER NOT NULL CHECK (price_cents > 0),
+      reported_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS meal_prices_meal_id_idx ON meal_prices(meal_id, reported_at DESC);
+    CREATE TABLE IF NOT EXISTS app_meta (
+      key TEXT PRIMARY KEY,
+      value JSONB NOT NULL DEFAULT '{}',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
   `).catch(error => {
     schemaReady = undefined;
     throw error;

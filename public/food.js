@@ -1,0 +1,377 @@
+// Find food page (also the home page): search, filters, sorting, meal cards and the map.
+import { distanceMeters, hasPoint, WALKABLE_MINUTES, withWalkTimes } from './geo.js';
+import { icons } from './icons.js';
+import { L, createMap, esc, getJson, mealVisual, money, originIcon, pinIcon, placeUrl, safeUrl, shortWhere, youIcon } from './food-common.js';
+
+const grid = document.querySelector('#meal-grid');
+if (grid) start();
+
+function start() {
+  const $ = selector => document.querySelector(selector);
+  const els = {
+    status: $('#results-status'),
+    empty: $('#meal-empty'),
+    form: $('#food-search'),
+    query: $('#food-query'),
+    chips: [...document.querySelectorAll('.chip[data-filter]')],
+    sort: $('#food-sort'),
+    originNote: $('#walk-origin-note'),
+    resultsHeading: $('#results-heading'),
+    map: $('#food-map'),
+    mapStatus: $('#map-status'),
+    list: $('#place-list'),
+    locate: $('#locate-me'),
+    searchArea: $('#search-area'),
+    nearbyDetails: $('#nearby-details'),
+    nearbySummary: $('#nearby-summary'),
+    nearbyList: $('#nearby-list'),
+    nearbyCredit: $('#nearby-credit'),
+  };
+  const state = {
+    places: [],
+    campus: null,
+    origin: null,
+    fromYou: false,
+    query: '',
+    filters: new Set(),
+    sort: 'recommended',
+    map: null,
+    pinLayer: null,
+    pins: new Map(),
+    nearbyLayer: null,
+    nearbyCenter: null,
+    youMarker: null,
+    credited: new Set(),
+  };
+
+  // ---------- Searching, filtering and sorting ----------
+
+  const fold = text => String(text ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[ʻ’']/g, '').toLowerCase();
+  const matchesQuery = text => fold(state.query).split(/\s+/).filter(Boolean).every(word => fold(text).includes(word));
+  const placeText = place => [place.name, place.category, place.locationName, place.area, ...place.tags, ...place.meals.map(meal => meal.name)].join(' ');
+
+  const FILTERS = {
+    under10: ({ meal }) => meal.price !== null && meal.price < 10,
+    walk: ({ place }) => place.walkMinutes !== null && place.walkMinutes <= WALKABLE_MINUTES,
+    vegetarian: ({ meal, place }) => meal.tags.includes('Vegetarian') || place.tags.includes('Vegetarian'),
+    protein: ({ meal }) => meal.tags.includes('High protein'),
+  };
+  const LAST = 1e9;
+  const price = item => item.meal.price ?? LAST;
+  const walk = item => item.place.walkMinutes ?? LAST;
+  const byName = (a, b) => a.meal.name.localeCompare(b.meal.name);
+  const SORTS = {
+    // Meals with a photo first, then meals with a known price, then the shortest walk.
+    recommended: (a, b) => Number(Boolean(b.meal.image)) - Number(Boolean(a.meal.image))
+      || Number(b.meal.price !== null) - Number(a.meal.price !== null) || walk(a) - walk(b) || byName(a, b),
+    price: (a, b) => price(a) - price(b) || walk(a) - walk(b) || byName(a, b),
+    walk: (a, b) => walk(a) - walk(b) || price(a) - price(b) || byName(a, b),
+    name: byName,
+  };
+
+  function visibleMeals() {
+    return state.places
+      .flatMap(place => place.meals.map(meal => ({ meal, place })))
+      .filter(({ meal, place }) => matchesQuery([meal.name, ...meal.tags, place.name, place.locationName, place.area].join(' ')))
+      .filter(item => [...state.filters].every(key => FILTERS[key](item)))
+      .sort(SORTS[state.sort] || SORTS.recommended);
+  }
+
+  // "Ba-Le · Hemenway Hall", but just "Campus Center Food Court" when the name already says where.
+  const placeLine = place => (place.name.includes(shortWhere(place)) ? place.name : `${place.name} · ${shortWhere(place)}`);
+
+  function card({ meal, place }) {
+    const where = place.walkMinutes !== null ? `${place.walkMinutes} min walk` : place.area;
+    const priceBadge = meal.price !== null ? `<span class="price-badge">${money(meal.price)}</span>`
+      : meal.priceNote ? `<span class="price-badge is-note">${esc(meal.priceNote)}</span>`
+        : '<span class="price-badge is-missing">Add price</span>';
+    const { photo, icon } = mealVisual(meal, place);
+    return `<article class="meal-card${photo ? '' : ' is-compact'}">
+      <a class="meal-link" href="${placeUrl(place.slug)}#menu">
+        ${photo || ''}
+        <div class="meal-body">
+          <div class="meal-head">${icon || ''}<div>
+            <h3>${esc(meal.name)}</h3>
+            <p class="meal-place">${esc(placeLine(place))}</p>
+          </div></div>
+          <div class="meal-meta">${priceBadge}<span class="meta-divider" aria-hidden="true"></span><span class="walk">${icons.walk}${esc(where)}</span></div>
+        </div>
+      </a>
+    </article>`;
+  }
+
+  function renderMeals() {
+    const items = visibleMeals();
+    grid.innerHTML = items.map(card).join('');
+    els.empty.hidden = items.length > 0;
+    const total = state.places.reduce((sum, place) => sum + place.meals.length, 0);
+    els.status.textContent = items.length === total ? `${total} meals from ${state.places.length} places`
+      : items.length ? `Showing ${items.length} of ${total} meals` : 'No meals match';
+  }
+
+  function renderPlaces() {
+    const places = state.places.filter(place => matchesQuery(placeText(place)))
+      .sort((a, b) => (a.walkMinutes ?? LAST) - (b.walkMinutes ?? LAST) || a.name.localeCompare(b.name));
+    els.list.innerHTML = places.map(place => {
+      const facts = [place.category, shortWhere(place), place.walkMinutes !== null ? `${place.walkMinutes} min walk` : '',
+        place.fromPrice !== null ? `from ${money(place.fromPrice)}` : ''].filter(Boolean).join(' · ');
+      return `<li class="place-item" data-slug="${esc(place.slug)}">
+        <div>
+          <a class="place-name" href="${placeUrl(place.slug)}">${esc(place.name)}</a>
+          <p class="place-meta">${esc(facts)}</p>
+        </div>
+        <button class="map-jump" type="button" data-slug="${esc(place.slug)}" aria-label="Show ${esc(place.name)} on the map"${hasPoint(place) ? '' : ' disabled'}>${icons.locate}</button>
+      </li>`;
+    }).join('') || '<li class="place-item">No places match your search.</li>';
+  }
+
+  function render() {
+    renderMeals();
+    renderPlaces();
+    if (state.pinLayer) drawPins();
+  }
+
+  // Keeps the search and filters in the address bar, so a filtered list can be shared or reloaded.
+  function saveToUrl() {
+    const params = new URLSearchParams();
+    if (state.query) params.set('q', state.query);
+    if (state.filters.size) params.set('filter', [...state.filters].join(','));
+    if (state.sort !== 'recommended') params.set('sort', state.sort);
+    const search = params.toString();
+    history.replaceState(null, '', location.pathname + (search ? '?' + search : '') + location.hash);
+  }
+
+  function readFromUrl() {
+    const params = new URLSearchParams(location.search);
+    state.query = params.get('q') || '';
+    els.query.value = state.query;
+    for (const key of (params.get('filter') || '').split(',')) if (FILTERS[key]) state.filters.add(key);
+    for (const chip of els.chips) chip.setAttribute('aria-pressed', String(state.filters.has(chip.dataset.filter)));
+    const sort = params.get('sort');
+    if (SORTS[sort]) state.sort = els.sort.value = sort;
+  }
+
+  // ---------- Map ----------
+
+  const similar = (a, b) => {
+    const x = fold(a).replace(/[^a-z0-9]/g, '');
+    const y = fold(b).replace(/[^a-z0-9]/g, '');
+    return x.slice(0, 6) === y.slice(0, 6);
+  };
+
+  function groupByPoint(places) {
+    const groups = new Map();
+    for (const place of places.filter(hasPoint)) {
+      const key = `${place.lat.toFixed(5)},${place.lng.toFixed(5)}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(place);
+    }
+    return [...groups.values()];
+  }
+
+  function popupHtml(places) {
+    const title = places.length > 1 ? (places[0].locationName || places[0].area).split(',')[0] : '';
+    return `${title ? `<strong class="popup-title">${esc(title)}</strong>` : ''}<ul class="popup-list">${places.map(place => {
+      const facts = [place.category, place.walkMinutes !== null ? `${place.walkMinutes} min walk` : '', place.fromPrice !== null ? `from ${money(place.fromPrice)}` : '']
+        .filter(Boolean).join(' · ');
+      return `<li><a href="${placeUrl(place.slug)}">${esc(place.name)}</a><small>${esc(facts)}</small></li>`;
+    }).join('')}</ul>`;
+  }
+
+  function drawPins() {
+    state.pinLayer.clearLayers();
+    state.pins.clear();
+    for (const places of groupByPoint(state.places)) {
+      const marker = L.marker([places[0].lat, places[0].lng], {
+        icon: pinIcon(places.length > 1 ? String(places.length) : ''),
+        title: places.length > 1 ? `${places.length} places at ${(places[0].locationName || '').split(',')[0]}` : places[0].name,
+        riseOnHover: true,
+      }).bindPopup(popupHtml(places), { maxWidth: 290 });
+      marker.addTo(state.pinLayer);
+      for (const place of places) state.pins.set(place.slug, marker);
+    }
+  }
+
+  function credit(text) {
+    if (state.credited.has(text)) return;
+    state.credited.add(text);
+    state.map.attributionControl.addAttribution(text);
+  }
+
+  function drawNearby(data) {
+    state.nearbyLayer?.remove();
+    const ours = state.places.filter(hasPoint);
+    // Skip OpenStreetMap entries that are one of our gold pins (same spot, or same name or building close by).
+    const isOurs = spot => ours.some(place => {
+      const meters = distanceMeters(place, spot);
+      return meters < 15 || (meters < 60 && (similar(place.name, spot.name) || similar(place.locationName || '', spot.name)));
+    });
+    const others = data.places.filter(spot => !isOurs(spot));
+    const center = state.nearbyCenter;
+    others.sort((a, b) => distanceMeters(center, a) - distanceMeters(center, b));
+
+    state.nearbyLayer = L.layerGroup(others.map(spot => L.circleMarker([spot.lat, spot.lng], {
+      radius: 6, color: '#ffffff', weight: 2, fillColor: '#2c5b49', fillOpacity: 0.95,
+    }).bindPopup(`<strong class="popup-title">${esc(spot.name)}</strong>${esc(spot.category)}${spot.address ? `<br>${esc(spot.address)}` : ''}${safeUrl(spot.url) ? `<br><a href="${esc(spot.url)}" target="_blank" rel="noopener">${data.source === 'yelp' ? 'View on Yelp' : 'View on OpenStreetMap'}</a>` : ''}`)));
+    state.nearbyLayer.addTo(state.map);
+    credit(data.source === 'yelp' ? 'Nearby places from <a href="https://www.yelp.com">Yelp</a>' : 'Nearby places © OpenStreetMap contributors');
+
+    els.nearbyDetails.hidden = others.length === 0;
+    els.nearbySummary.textContent = `${others.length} more places nearby`;
+    els.nearbyList.innerHTML = others.slice(0, 60).map(spot => `<li>${safeUrl(spot.url) ? `<a href="${esc(spot.url)}" target="_blank" rel="noopener">${esc(spot.name)}</a>` : esc(spot.name)}<small>${esc(spot.category)}</small></li>`).join('');
+    els.nearbyCredit.textContent = data.attribution + '.';
+  }
+
+  async function loadNearby(point) {
+    const lat = point.lat.toFixed(3);
+    const lng = point.lng.toFixed(3);
+    els.searchArea.disabled = true;
+    els.mapStatus.textContent = 'Looking for other places nearby…';
+    try {
+      const data = await getJson(`/api/nearby?lat=${lat}&lng=${lng}&radius=800`);
+      state.nearbyCenter = { lat: Number(lat), lng: Number(lng) };
+      drawNearby(data);
+      els.mapStatus.textContent = `Showing places within about half a mile of ${state.fromYou ? 'you' : 'this spot'}.`;
+      els.searchArea.hidden = true;
+    } catch {
+      els.mapStatus.textContent = 'Other places nearby didn’t load. The gold pins still work, and you can try again.';
+      els.searchArea.hidden = false;
+    } finally {
+      els.searchArea.disabled = false;
+    }
+  }
+
+  function initMap() {
+    state.map = createMap(els.map, state.origin, 16);
+    // Campus Center usually has its own gold pin; only mark it separately when it doesn't.
+    if (!state.places.some(place => hasPoint(place) && distanceMeters(place, state.campus) < 25)) {
+      L.marker([state.campus.lat, state.campus.lng], { icon: originIcon(), keyboard: false, zIndexOffset: -500 })
+        .bindTooltip(state.campus.name).addTo(state.map);
+    }
+    state.pinLayer = L.layerGroup().addTo(state.map);
+    drawPins();
+    state.map.on('moveend', () => {
+      if (!state.nearbyCenter) return;
+      const center = state.map.getCenter();
+      els.searchArea.hidden = distanceMeters(state.nearbyCenter, { lat: center.lat, lng: center.lng }) < 300;
+    });
+    loadNearby(state.origin);
+  }
+
+  function showPlaceOnMap(slug) {
+    const marker = state.pins.get(slug);
+    if (!marker) return;
+    for (const item of els.list.querySelectorAll('.place-item')) item.classList.toggle('is-active', item.dataset.slug === slug);
+    if (window.matchMedia('(max-width: 900px)').matches) els.map.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    state.map.flyTo(marker.getLatLng(), 18, { duration: 0.6 });
+    marker.openPopup();
+  }
+
+  // Walk times are measured from Campus Center, or from the student once they share their location.
+  function setOrigin(point, fromYou) {
+    state.origin = point;
+    state.fromYou = fromYou;
+    state.places = withWalkTimes(state.places, point);
+    const walkChip = els.chips.find(chip => chip.dataset.filter === 'walk');
+    walkChip.querySelector('span').textContent = fromYou ? 'Short walk from you' : 'Walk from campus';
+    els.originNote.innerHTML = fromYou
+      ? 'Walk times are estimated from your location. <button class="text-button" type="button" id="use-campus">Use Campus Center instead</button>'
+      : 'Walk times are estimated from Campus Center.';
+    render();
+  }
+
+  // ---------- Events ----------
+
+  els.form.addEventListener('submit', event => {
+    event.preventDefault();
+    state.query = els.query.value.trim();
+    saveToUrl();
+    render();
+    els.resultsHeading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  els.query.addEventListener('input', () => {
+    state.query = els.query.value.trim();
+    saveToUrl();
+    render();
+  });
+  for (const chip of els.chips) {
+    chip.addEventListener('click', () => {
+      const key = chip.dataset.filter;
+      if (state.filters.has(key)) state.filters.delete(key);
+      else state.filters.add(key);
+      chip.setAttribute('aria-pressed', String(state.filters.has(key)));
+      saveToUrl();
+      renderMeals();
+    });
+  }
+  els.sort.addEventListener('change', () => {
+    state.sort = els.sort.value;
+    saveToUrl();
+    renderMeals();
+  });
+  els.list.addEventListener('click', event => {
+    const button = event.target.closest('.map-jump');
+    if (button) showPlaceOnMap(button.dataset.slug);
+  });
+  els.searchArea.addEventListener('click', () => {
+    const center = state.map.getCenter();
+    loadNearby({ lat: center.lat, lng: center.lng });
+  });
+  document.addEventListener('click', event => {
+    if (event.target.id !== 'use-campus') return;
+    setOrigin(state.campus, false);
+    state.youMarker?.remove();
+    state.map?.flyTo([state.campus.lat, state.campus.lng], 16);
+    if (state.map) loadNearby(state.campus);
+  });
+  els.locate.addEventListener('click', () => {
+    if (!state.campus) return;
+    if (!navigator.geolocation) {
+      els.mapStatus.textContent = 'This browser can’t share your location.';
+      return;
+    }
+    els.locate.disabled = true;
+    els.mapStatus.textContent = 'Finding your location…';
+    navigator.geolocation.getCurrentPosition(position => {
+      els.locate.disabled = false;
+      const you = { lat: position.coords.latitude, lng: position.coords.longitude };
+      if (distanceMeters(you, state.campus) > 25000) {
+        els.mapStatus.textContent = 'You seem to be far from Mānoa, so walk times stay measured from Campus Center.';
+        return;
+      }
+      setOrigin(you, true);
+      if (!state.map) return;
+      state.youMarker?.remove();
+      state.youMarker = L.marker([you.lat, you.lng], { icon: youIcon(), keyboard: false, zIndexOffset: 500 }).bindTooltip('You are here').addTo(state.map);
+      state.map.flyTo([you.lat, you.lng], 16);
+      loadNearby(you);
+    }, error => {
+      els.locate.disabled = false;
+      els.mapStatus.textContent = error.code === error.PERMISSION_DENIED
+        ? 'Location is turned off for this site. Allow it in your browser to see walk times from where you are.'
+        : 'We couldn’t find your location. Try again in a moment.';
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  });
+
+  // ---------- Start ----------
+
+  readFromUrl();
+  getJson('/api/restaurants').then(data => {
+    state.campus = data.origin;
+    state.origin = data.origin;
+    state.places = data.restaurants;
+    render();
+    try {
+      initMap();
+    } catch (error) {
+      console.error(error);
+      els.mapStatus.textContent = 'The map couldn’t load. The list still works.';
+    }
+  }).catch(() => {
+    grid.replaceChildren();
+    els.status.textContent = '';
+    els.empty.hidden = false;
+    els.empty.textContent = 'Meals couldn’t load right now. Check your connection and refresh the page.';
+    els.mapStatus.textContent = 'The map needs the meal list to load first.';
+  });
+}
