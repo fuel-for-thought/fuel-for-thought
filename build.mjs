@@ -22,8 +22,15 @@ const card = ([initials, user, time, place, rating, note, tags, helpful], index)
 </article>`;
 
 const community = `<div class="columns"><section aria-label="Community posts">
-  <div class="toolbar"><input id="search" type="search" aria-label="Search posts or places" placeholder="Search posts or places"><a class="button" href="/sign-in">＋ New post</a></div>
+  <div class="toolbar"><input id="search" type="search" aria-label="Search posts or places" placeholder="Search posts or places"><button class="button" id="new-post" type="button" aria-expanded="false" aria-controls="post-form">＋ New post</button></div>
   <div class="filters" aria-label="Filter posts">${filters.map(tag => `<button type="button" aria-pressed="false">${tag}</button>`).join('')}</div>
+  <form id="post-form" class="panel" hidden>
+    <p><label for="post-title">Title</label><br><input id="post-title" name="title" maxlength="120" required></p>
+    <p><label for="post-body">Message</label><br><textarea id="post-body" name="body" maxlength="2000" required></textarea></p>
+    <button class="button" type="submit">Publish post</button>
+    <p id="post-status" role="status"></p>
+  </form>
+  <p id="feed-status" role="status"></p>
   <div id="posts">${posts.map(card).join('')}</div><p id="empty" hidden>No posts match your search.</p>
   <p class="fine">Sample posts for Milestone 1.</p>
 </section><aside aria-label="Community resources">
@@ -52,7 +59,7 @@ const landing = `<section class="hero"><div class="wrap">
 
 const pages = [
   ['', 'Home', '', landing],
-  ['community', 'Community', 'Food finds from other UH students. Sign in to post, rate meals and mark tips as helpful.', community],
+  ['community', 'Community', 'Food finds from other UH students. Sign in to share a food find.', community],
   ['find-food', 'Find food', 'Explore affordable meals near UH Mānoa.', `<div class="place-list">${posts.map((post, index) => `<article class="panel"><h2>${link(post[3], detail(index))}</h2><p>${post[5]}</p></article>`).join('')}</div><p class="fine">Sample listings for Milestone 1.</p>`],
   ['my-goals', 'My goals', 'Tell us your budget, how you want to eat, and how you get around.', goals],
   ['sign-in', 'Sign in', 'Welcome back to the UH Mānoa food community.', `<section class="sign-in-card">
