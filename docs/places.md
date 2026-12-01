@@ -27,7 +27,7 @@ There are no hand-typed coordinates. Each place has a `locate` hint: a name, a b
 ```sql
 INSERT INTO restaurants (slug, name, location_name, address, area, category, hours, source_url, locate)
 VALUES ('place-slug', 'Place Name', 'Cross streets or building', '1234 S King St, Honolulu, HI 96826', 'Mōʻiliʻili',
-        'What they serve', 'Mon-Fri 10 am-8 pm', 'https://where-you-checked',
+        'What they serve', 'Mon to Fri 10 am to 8 pm', 'https://where-you-checked',
         '{"names": ["Place Name"], "housenumber": "1234", "street": "King"}');
 
 INSERT INTO meals (restaurant_id, name, price_cents, tags, price_source, price_source_url, price_checked)
