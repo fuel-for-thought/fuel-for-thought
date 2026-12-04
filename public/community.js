@@ -126,6 +126,7 @@ if (search) {
       if (!response.ok) throw new Error(data.error || 'Could not publish your post.');
 
       showPost(data.post);
+      feed.querySelector(`[data-saved-post="${CSS.escape(String(data.post.id))}"]`)?.classList.add('is-new');
       form.reset();
       search.value = '';
       for (const filter of filters) filter.setAttribute('aria-pressed', 'false');

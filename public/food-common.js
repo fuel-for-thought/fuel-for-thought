@@ -18,6 +18,9 @@ export const money = price => (price === null || price === undefined ? null
 export const placeUrl = slug => '/place?slug=' + encodeURIComponent(slug);
 
 // Only web links from the data become clickable, never javascript: or other schemes.
+// True when the visitor asked their system for less motion.
+export const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export const safeUrl = url => (/^https?:\/\//i.test(String(url ?? '')) ? String(url) : null);
 
 export async function getJson(url) {
@@ -43,7 +46,9 @@ export function mealVisual(meal, place) {
 export const shortWhere = place => (place.area === 'On campus' && place.locationName ? place.locationName.split(',')[0] : place.area);
 
 export function createMap(element, center, zoom = 16) {
-  const map = L.map(element, { scrollWheelZoom: false, zoomControl: true }).setView([center.lat, center.lng], zoom);
+  const still = reduceMotion();
+  const map = L.map(element, { scrollWheelZoom: false, zoomControl: true, zoomAnimation: !still, fadeAnimation: !still, markerZoomAnimation: !still })
+    .setView([center.lat, center.lng], zoom);
   L.tileLayer(TILES, { attribution: TILE_CREDIT, subdomains: 'abcd', maxZoom: 20 }).addTo(map);
   // Scrolling the page shouldn't zoom the map until someone clicks into it.
   map.once('focus click', () => map.scrollWheelZoom.enable());

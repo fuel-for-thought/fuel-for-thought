@@ -39,6 +39,9 @@
     0px 1px 2px -1px oklch(0 0 0 / 0.08),
     0px 2px 4px 0px oklch(0 0 0 / 0.06);
   --image-outline: oklch(0 0 0 / 0.1);
+  /* Motion curves (easing.dev): strong ease-out for things entering, ease-in-out for things moving on screen. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   font: 16px/1.55 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   color: var(--ink);
 }
@@ -354,6 +357,7 @@ dd { margin: 0 0 10px; }
   .meal-card.is-loading .meal-photo, .meal-card.is-loading .meal-body span { animation: none; }
 }
 .empty-state { margin: 8px 0 0; padding: 22px; border: 1.5px dashed #cdbf9f; border-radius: 14px; color: var(--muted); text-align: center; }
+.empty-state p { margin: 0 0 8px; }
 .data-note { max-width: 860px; margin-top: 20px; }
 .text-button { padding: 0; border: 0; background: none; color: var(--green); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
@@ -495,3 +499,80 @@ dd { margin: 0 0 10px; }
 .page-sign-in .banner, .page-sign-up .banner { text-align: center; }
 .place-layout:has(.live-map[hidden]) { grid-template-columns: minmax(0, 860px); }
 .place-layout:has(.live-map[hidden]) .place-map { order: -1; margin-bottom: 20px; }
+
+/* ---------- Motion ----------
+   Each animation answers one purpose; everything moving is transform or opacity.
+   Frequent actions (typing, filter chips, sorting, keyboard shortcuts) stay instant. */
+
+/* Find food: after the loading skeletons, cards fade up once in a short stagger.
+   A CSS animation so it stays smooth while the map is still loading. */
+.meal-card.is-entering { animation: card-in 300ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 40ms); }
+@keyframes card-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Place page: the loaded content settles in instead of popping in under "Loading place…". */
+.place-body { transition: opacity 250ms var(--ease-out), transform 250ms var(--ease-out); }
+@starting-style { .place-body { opacity: 0; transform: translateY(8px); } }
+
+/* Report a price: the form grows out of the Report price button it replaces (right edge). */
+.report-form, .report-status { transform-origin: right center; transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out); }
+@starting-style { .report-form, .report-status { opacity: 0; transform: scale(0.96); } }
+
+/* Menu sections fold open and shut. Browsers without ::details-content just open instantly. */
+.menu-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
+.menu-head h2 { margin: 0; }
+.menu-filter input { width: min(260px, 100%); min-height: 40px; padding: 6px 12px; border: 1.5px solid var(--field-line); border-radius: 10px; background: #fffdf9; font: inherit; }
+.menu-empty { margin: 10px 0; color: var(--muted); }
+.menu-group { interpolate-size: allow-keywords; border-bottom: 1px solid var(--line); }
+.menu-group:first-of-type { border-top: 1px solid var(--line); }
+.menu-group summary { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 6px; cursor: pointer; list-style: none; }
+.menu-group summary::-webkit-details-marker { display: none; }
+.menu-group summary::after { content: ''; flex: none; width: 9px; height: 9px; margin: -4px 4px 0 0; border-right: 2px solid var(--forest); border-bottom: 2px solid var(--forest); transform: rotate(45deg); transition: transform 200ms var(--ease-out); }
+.menu-group[open] summary::after { transform: translateY(4px) rotate(-135deg); }
+.menu-group-name { flex: 1; color: var(--forest-ink); font-size: 1.08rem; font-weight: 700; }
+.menu-group-meta { color: var(--muted); font-size: .88rem; white-space: nowrap; }
+.menu-group .menu-table { margin-bottom: 10px; }
+.menu-group::details-content {
+  block-size: 0; overflow: clip; opacity: 0;
+  transition: block-size 200ms var(--ease-out), opacity 200ms var(--ease-out), content-visibility 200ms allow-discrete;
+}
+.menu-group[open]::details-content { block-size: auto; opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .menu-group summary:hover .menu-group-name { text-decoration: underline; text-underline-offset: 3px; }
+}
+
+/* Delete-account dialog: scales in from 0.96 with its backdrop, and leaves the same way. */
+.profile-dialog, .profile-dialog::backdrop {
+  transition: opacity 250ms var(--ease-out), transform 250ms var(--ease-out), overlay 250ms allow-discrete, display 250ms allow-discrete;
+}
+.profile-dialog:not([open]) { opacity: 0; transform: scale(0.96); }
+.profile-dialog:not([open])::backdrop { opacity: 0; }
+@starting-style {
+  .profile-dialog[open] { opacity: 0; transform: scale(0.96); }
+  .profile-dialog[open]::backdrop { opacity: 0; }
+}
+
+/* Community: the new-post form drops in under its button; a just-published post eases in at the top. */
+#post-form { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+@starting-style { #post-form { opacity: 0; transform: translateY(-6px); } }
+.post.is-new { animation: post-in 300ms var(--ease-out) both; }
+@keyframes post-in { from { opacity: 0; transform: translateY(-8px); } }
+
+/* Find food search: a "/" hint for keyboards, hidden on touch screens and once you start typing. */
+.search-key { display: grid; place-items: center; flex: none; min-width: 28px; height: 28px; padding: 0 8px; border: 1.5px solid #c9c1ad; border-radius: 7px; color: var(--muted); font-family: inherit; font-size: .95rem; font-weight: 600; line-height: 1; }
+.search-field:focus-within .search-key, .search-field:has(input:not(:placeholder-shown)) .search-key { display: none; }
+@media (hover: none) { .search-key { display: none; } }
+
+/* Less motion: keep fades that explain what changed, drop the movement. */
+@media (prefers-reduced-motion: reduce) {
+  .meal-card.is-entering { animation-name: fade-in; }
+  .post.is-new { animation-name: fade-in; }
+  .place-body, .report-form, .report-status, #post-form, .profile-dialog, .profile-dialog:not([open]) { transform: none; }
+  .menu-group::details-content { transition-property: opacity, content-visibility; }
+  .menu-group summary::after { transition: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .place-body, .report-form, .report-status, #post-form, .profile-dialog[open] { transform: none; }
+  }
+}
+@keyframes fade-in { from { opacity: 0; } }

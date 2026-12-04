@@ -18,7 +18,8 @@ export const foodPage = `<section class="food-hero">
       <label class="search-field">
         <span class="visually-hidden">Search meals or places</span>
         ${icons.search}
-        <input id="food-query" type="search" name="q" placeholder="Search meals or places" autocomplete="off" enterkeyhint="search">
+        <input id="food-query" type="search" name="q" placeholder="Search meals or places" autocomplete="off" enterkeyhint="search" aria-keyshortcuts="/">
+        <kbd class="search-key" aria-hidden="true" title="Press / to search">/</kbd>
       </label>
       <button class="search-button" type="submit">Search</button>
     </form>
@@ -46,7 +47,7 @@ export const foodPage = `<section class="food-hero">
       <p id="results-status" role="status" aria-live="polite">Loading places…</p>
     </div>
     <div class="meal-grid" id="meal-grid">${loadingCard.repeat(6)}</div>
-    <p class="empty-state" id="meal-empty" hidden>No places match. Try removing a filter or a different search.</p>
+    <div class="empty-state" id="meal-empty" hidden><p>No places match. Try removing a filter or a different search.</p><button class="text-button" type="button" id="clear-filters">Clear search and filters</button></div>
     <p class="fine data-note">Prices come from menus we checked or from students who paid them, so confirm at the counter. Photos show the kind of dish, not the exact item. <span id="walk-origin-note">Walk times are estimated from Campus Center.</span></p>
     <noscript><p class="empty-state">Turn on JavaScript to see meals and the map.</p></noscript>
   </div>
@@ -88,16 +89,20 @@ export const placePage = `<header class="banner place-hero">
 </header>
 <div class="wrap content">
   <p class="place-status" id="place-status" role="status" aria-live="polite"></p>
-  <div id="place-body" hidden>
+  <div class="place-body" id="place-body" hidden>
     <dl class="place-stats" id="place-stats"></dl>
     <div class="place-layout">
       <div>
         <section id="menu" aria-labelledby="menu-heading">
-          <h2 id="menu-heading">Menu and prices</h2>
-          <table class="menu-table live-menu" aria-labelledby="menu-heading">
-            <thead><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col"><span class="visually-hidden">Report a price</span></th></tr></thead>
-            <tbody id="menu-rows"></tbody>
-          </table>
+          <div class="menu-head">
+            <h2 id="menu-heading">Menu and prices</h2>
+            <label class="menu-filter" id="menu-filter-label" hidden>
+              <span class="visually-hidden">Search this menu</span>
+              <input id="menu-filter" type="search" placeholder="Search this menu" autocomplete="off">
+            </label>
+          </div>
+          <div id="menu-rows"></div>
+          <p class="menu-empty" id="menu-filter-empty" role="status" hidden>No items on this menu match.</p>
           <p class="fine" id="menu-note"></p>
         </section>
         <section class="place-about" aria-labelledby="about-heading">
