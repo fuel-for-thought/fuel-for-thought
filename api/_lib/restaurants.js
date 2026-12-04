@@ -90,8 +90,9 @@ function sampleRestaurants() {
 
 let seeded;
 
-// Adds the places from places-data.js once per SEED_VERSION. Rows the team edits or deletes
-// in the database are left alone until the version is bumped.
+// Adds the places from places-data.js once per SEED_VERSION. On a version bump, existing rows only
+// get blanks filled in (a missing description, hours, source or sourced price); nothing the team
+// or students entered is overwritten.
 async function seed() {
   const { rows } = await db().query(`SELECT value FROM app_meta WHERE key = 'seed_version'`);
   if (Number(rows[0]?.value) >= SEED_VERSION) return;
@@ -112,7 +113,10 @@ async function seed() {
       await client.query(
         `INSERT INTO restaurants (slug, name, location_name, address, area, category, tags, hours, description, meal_plan, source_url, locate)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-         ON CONFLICT (slug) DO NOTHING`,
+         ON CONFLICT (slug) DO UPDATE SET
+           hours = COALESCE(restaurants.hours, EXCLUDED.hours),
+           description = COALESCE(restaurants.description, EXCLUDED.description),
+           source_url = COALESCE(restaurants.source_url, EXCLUDED.source_url)`,
         [place.slug, place.name, place.locationName ?? null, place.address ?? null, place.area, place.category, place.tags ?? [],
           place.hours ?? null, place.description ?? null, Boolean(place.mealPlan), place.source ?? null, JSON.stringify(place.locate)],
       );
@@ -120,7 +124,10 @@ async function seed() {
         await client.query(
           `INSERT INTO meals (restaurant_id, name, price_cents, price_note, tags, image, price_source, price_source_url, price_checked, sort)
            SELECT id, $2, $3, $4, $5, $6, $7, $8, $9, $10 FROM restaurants WHERE slug = $1
-           ON CONFLICT (restaurant_id, name) DO NOTHING`,
+           ON CONFLICT (restaurant_id, name) DO UPDATE SET
+             price_cents = EXCLUDED.price_cents, price_source = EXCLUDED.price_source,
+             price_source_url = EXCLUDED.price_source_url, price_checked = EXCLUDED.price_checked
+           WHERE meals.price_cents IS NULL AND meals.price_note IS NULL AND EXCLUDED.price_cents IS NOT NULL`,
           [place.slug, meal.name, cents(meal.price), meal.priceNote ?? null, meal.tags, meal.image, meal.priceSource ?? null, meal.priceSourceUrl ?? null, meal.priceChecked ?? null, index],
         );
       }

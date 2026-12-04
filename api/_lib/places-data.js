@@ -3,7 +3,8 @@
 //
 // Where the data comes from (checked December 2026):
 // - On-campus vendors, hours and menus: UH Mānoa Food and Dining Services, https://manoa.hawaii.edu/food/places-to-eat/
-// - Hale Aloha Café door prices: Mānoa Dining Services, https://uhm.sodexomyway.com/en-us/locations/hale-aloha-cafe
+//   and each vendor's own page there (menus list items, not prices).
+// - Hale Aloha Café and Gateway Café door prices: Mānoa Dining Services (uhm.sodexomyway.com).
 // - Each off-campus place lists its own source below.
 // Prices are only filled in when a source lists them. Students can report the rest from the place page.
 //
@@ -11,10 +12,11 @@
 // OpenStreetMap (by name, building or street address). The server looks them up once and saves
 // the result in Postgres. To add a place, add it here, bump SEED_VERSION, and redeploy.
 
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
 
-// The UH Mānoa campus and the Mōʻiliʻili blocks around it (south, west, north, east).
-export const AREA_BBOX = [21.280, -157.840, 21.310, -157.800];
+// The UH Mānoa campus and the blocks around it (south, west, north, east): Mōʻiliʻili, lower Mānoa
+// up to Mānoa Marketplace, and Kapahulu Avenue.
+export const AREA_BBOX = [21.278, -157.840, 21.315, -157.800];
 
 // Walk times are measured from here unless a student shares their location.
 export const ORIGIN = {
@@ -30,6 +32,10 @@ export const MEAL_TAGS = ['Vegetarian', 'High protein', 'Plate lunch', 'Poke', '
 const FOOD_SERVICES = 'https://manoa.hawaii.edu/food/places-to-eat/';
 const paradisePalms = { building: 'Paradise Palms' };
 const campusCenter = { building: 'Campus Center' };
+const FOOD_TRUCKS = 'https://manoa.hawaii.edu/food/places-to-eat/';
+const checked = '2026-12-04';
+// A meal with a price from a source, stored with the source and the date it was checked.
+const priced = (source, url) => (name, price, tags = [], extra = {}) => meal(name, tags, { price, priceSource: source, priceSourceUrl: url, priceChecked: checked, ...extra });
 
 const meal = (name, tags = [], extra = {}) => ({ name, tags, price: null, image: null, priceNote: null, ...extra });
 
@@ -51,6 +57,12 @@ export const RESTAURANTS = [
       meal('Healthy BBQ chicken with brown rice and salad', ['High protein']),
       meal('Loco moco', ['Plate lunch']),
       meal('Spam musubi'),
+      meal('Mochiko chicken plate', ['High protein', 'Plate lunch']),
+      meal('Kalua pig and cabbage plate', ['Plate lunch']),
+      meal('Butter garlic shrimp plate', ['Plate lunch']),
+      meal('Healthy garlic shrimp with brown rice and salad', ['High protein']),
+      meal('Spam saimin'),
+      meal('Spam and egg musubi'),
     ],
   },
   {
@@ -68,6 +80,13 @@ export const RESTAURANTS = [
       meal('Poke bowl', ['Poke', 'High protein']),
       meal('Bento'),
       meal('Açaí bowl', ['Vegetarian']),
+      meal('Musubi'),
+      meal('Sushi'),
+      meal('Okazuya plate'),
+      meal('Wrap'),
+      meal('Salad', ['Vegetarian']),
+      meal('Oatmeal', ['Vegetarian']),
+      meal('Edamame', ['Vegetarian']),
     ],
   },
   {
@@ -78,9 +97,18 @@ export const RESTAURANTS = [
     area: 'On campus',
     category: 'American Chinese',
     hours: 'Mon to Fri 10 am to 4:30 pm',
-    source: FOOD_SERVICES,
+    description: 'Plates and bowls of orange chicken and other entrées over chow mein, fried rice or steamed rice. Wok Smart entrées are 250 calories or less a serving.',
+    source: 'https://manoa.hawaii.edu/food/panda-express/',
     locate: paradisePalms,
-    meals: [],
+    meals: [
+      meal('Orange chicken'),
+      meal('String bean chicken breast', ['High protein']),
+      meal('Broccoli beef'),
+      meal('Black pepper chicken'),
+      meal('Honey walnut shrimp'),
+      meal('Chow mein'),
+      meal('Mixed veggies', ['Vegetarian']),
+    ],
   },
   {
     slug: 'lasoon-paradise-palms',
@@ -89,10 +117,22 @@ export const RESTAURANTS = [
     address: '1951 East-West Rd, Honolulu, HI 96822',
     area: 'On campus',
     category: 'Nepali and Indian',
+    tags: ['Vegetarian'],
     hours: 'Mon to Fri 10 am to 4:30 pm',
-    source: FOOD_SERVICES,
+    description: 'Home-style Nepali and Indian food with a focus on vegan and gluten-free dishes: 4 or 5 vegetarian curries that change daily, plus three meat curries from mild to spicy.',
+    source: 'https://manoa.hawaii.edu/food/lasoon/',
     locate: paradisePalms,
-    meals: [],
+    meals: [
+      meal('Daal (lentils)', ['Vegetarian']),
+      meal('Chana masala', ['Vegetarian']),
+      meal('Saag tofu', ['Vegetarian', 'High protein']),
+      meal('Aloo gobi', ['Vegetarian']),
+      meal('Jackfruit curry', ['Vegetarian']),
+      meal('Butter chicken', ['High protein']),
+      meal('Lamb masala', ['High protein']),
+      meal('Samosa', ['Vegetarian']),
+      meal('Mango lassi', ['Vegetarian']),
+    ],
   },
   {
     slug: 'dunkin-paradise-palms',
@@ -103,9 +143,13 @@ export const RESTAURANTS = [
     category: 'Coffee and donuts',
     tags: ['Coffee and tea'],
     hours: 'Mon to Fri 7 am to 2 pm',
-    source: FOOD_SERVICES,
+    source: 'https://manoa.hawaii.edu/food/dunkin/',
     locate: paradisePalms,
-    meals: [],
+    meals: [
+      meal('Hot or iced coffee', ['Coffee and tea']),
+      meal('Donut'),
+      meal('Breakfast sandwich'),
+    ],
   },
   {
     slug: 'campus-center-food-court',
@@ -123,6 +167,8 @@ export const RESTAURANTS = [
       meal('Plate lunch', ['Plate lunch']),
       meal('King’s Hawaiian Grill burger'),
       meal('Grab and go salad'),
+      meal('Bento'),
+      meal('Grab and go wrap'),
     ],
   },
   {
@@ -135,7 +181,7 @@ export const RESTAURANTS = [
     hours: 'Mon to Thu 8 am to 6 pm · Fri 8 am to 5 pm',
     source: FOOD_SERVICES,
     locate: campusCenter,
-    meals: [],
+    meals: [meal('Made to order sub'), meal('Veggie Delite sub', ['Vegetarian'])],
   },
   {
     slug: 'taco-bell-campus-center',
@@ -145,9 +191,10 @@ export const RESTAURANTS = [
     area: 'On campus',
     category: 'Tacos and burritos',
     hours: 'Mon to Fri 10 am to 3 pm',
-    source: FOOD_SERVICES,
+    description: 'Tacos, quesadillas, nachos and burritos. First floor of Campus Center, across from the ATMs.',
+    source: 'https://manoa.hawaii.edu/studentlife/dining/',
     locate: campusCenter,
-    meals: [],
+    meals: [meal('Tacos'), meal('Quesadilla'), meal('Burrito'), meal('Nachos')],
   },
   {
     slug: 'starbucks-campus-center',
@@ -161,7 +208,7 @@ export const RESTAURANTS = [
     mealPlan: true,
     source: FOOD_SERVICES,
     locate: campusCenter,
-    meals: [],
+    meals: [meal('Coffee and espresso drinks', ['Coffee and tea'])],
   },
   {
     slug: 'jamba-campus-center',
@@ -174,7 +221,7 @@ export const RESTAURANTS = [
     mealPlan: true,
     source: FOOD_SERVICES,
     locate: campusCenter,
-    meals: [],
+    meals: [meal('Smoothie', ['Vegetarian'])],
   },
   {
     slug: 'ding-tea-campus-center',
@@ -186,9 +233,10 @@ export const RESTAURANTS = [
     tags: ['Coffee and tea'],
     hours: 'Mon to Fri 10 am to 6 pm',
     mealPlan: true,
+    description: 'Iced milk tea, with boba if you like. First floor of Campus Center near the vending machines and ATMs.',
     source: FOOD_SERVICES,
     locate: campusCenter,
-    meals: [],
+    meals: [meal('Milk tea with boba', ['Coffee and tea'])],
   },
   {
     slug: 'ba-le-hemenway-hall',
@@ -198,10 +246,10 @@ export const RESTAURANTS = [
     category: 'Vietnamese',
     hours: 'Mon to Wed 10 am to 8 pm · Thu to Fri 10 am to 9 pm',
     mealPlan: true,
-    description: 'Phở and bánh mì sandwiches. Takes meal plan swipes.',
-    source: FOOD_SERVICES,
+    description: 'Phở, bánh mì and other sandwiches, pad thai, pre-made salads and pastries, plus La Tour Café macarons. Takes meal plan swipes.',
+    source: 'https://uhm.sodexomyway.com/dining-near-me/ba-le',
     locate: { building: 'Hemenway Hall' },
-    meals: [meal('Phở'), meal('Bánh mì sandwich')],
+    meals: [meal('Phở'), meal('Bánh mì sandwich'), meal('Pad thai'), meal('Pre-made salad', ['Vegetarian']), meal('Macarons')],
   },
   {
     slug: 'gateway-cafe',
@@ -213,9 +261,12 @@ export const RESTAURANTS = [
     hours: 'Breakfast Mon to Fri 7 to 10 am · Lunch Mon to Fri 11 am to 2 pm · Dinner Mon to Thu 5 to 7:30 pm',
     mealPlan: true,
     description: 'All you care to eat residential dining hall. Open to all guests, not just meal plan holders. Starbucks is inside.',
-    source: FOOD_SERVICES,
+    source: 'https://uhm.sodexomyway.com/en-us/locations/gateway-cafe',
     locate: { building: 'Gateway House' },
-    meals: [meal('All you care to eat lunch', ['All you can eat'])],
+    meals: [
+      ...[['All you care to eat lunch', 14], ['All you care to eat breakfast', 12], ['All you care to eat dinner', 17]].map(([name, price]) =>
+        priced('Mānoa Dining Services door price', 'https://uhm.sodexomyway.com/en-us/locations/gateway-cafe')(name, price, ['All you can eat'])),
+    ],
   },
   {
     slug: 'hale-aloha-cafe',
@@ -246,13 +297,24 @@ export const RESTAURANTS = [
     area: 'On campus',
     category: 'Food trucks',
     hours: 'Weekdays, mostly 10 am to 2 pm. Each truck keeps its own days.',
-    description: 'Mexi-Hale (Mon, Wed), Molokai Hot Bread (Mon, Wed), Poke Creations (Mon, Tue), Saap Saap HI (Mon to Fri), Veek Plant Based Burger (Tue), Krazy Dogs (Tue to Thu), Beyond The Crust (Tue to Fri), Chickies Hawaii (Mon, Thu, Fri), Island Banana Juice (Tue, Wed, Fri), Perfect Day Real Fruit Ice Cream (Thu), Kooks Coffee (Mon to Thu from 7 am) and Yame Matcha House (Mon to Fri from 7:30 am). Truck days change, so check @UHMFoodSvc. The pin marks Krauss Hall.',
-    source: FOOD_SERVICES,
+    description: 'Saap Saap HI (Lao food, Mon to Fri), Mexi-Hale (Mon, Wed), Molokai Hot Bread (Mon, Wed), Poke Creations (Mon, Tue), Veek Plant Based Burger (Tue), Krazy Dogs (Tue to Thu), Beyond The Crust wood-fired pizza (Tue to Fri), Island Banana Juice (Tue, Wed, Fri from 9 am), Perfect Day Real Fruit Ice Cream (Thu), Kooks Coffee (Mon to Thu from 7 am) and Yame Matcha House (Mon to Fri from 7:30 am). Truck days change, so check @UHMFoodSvc. The pin marks Krauss Hall.',
+    source: FOOD_TRUCKS,
     locate: { building: 'Krauss Hall' },
     meals: [
       meal('Poke bowl from Poke Creations', ['Poke', 'High protein']),
       meal('Tacos from Mexi-Hale'),
       meal('Plant based burger from Veek', ['Vegetarian']),
+      meal('Lao fried chicken plate from Saap Saap HI', ['High protein', 'Plate lunch']),
+      meal('Lao sausage plate from Saap Saap HI', ['Plate lunch']),
+      meal('Four taco combo plate from Mexi-Hale', ['High protein']),
+      meal('Veek Loco from Veek', ['Vegetarian']),
+      meal('Wood-fired pizza from Beyond The Crust'),
+      meal('Chicago dog from Krazy Dogs'),
+      meal('Hot bread from Molokai Hot Bread', ['Vegetarian']),
+      meal('Matcha latte from Yame Matcha House', ['Coffee and tea']),
+      meal('Coffee from Kooks Coffee', ['Coffee and tea']),
+      meal('Fresh juice from Island Banana Juice', ['Vegetarian']),
+      meal('Real fruit ice cream from Perfect Day', ['Vegetarian']),
     ],
   },
   {
@@ -263,9 +325,17 @@ export const RESTAURANTS = [
     category: 'Coffee',
     tags: ['Coffee and tea'],
     hours: 'Mon and Fri 7:30 am to 4 pm · Tue and Thu 7:30 am to 6 pm',
-    source: FOOD_SERVICES,
+    description: 'Coffee and espresso drinks, bagels, wraps and salads on the first floor of Shidler College of Business.',
+    source: 'https://manoa.hawaii.edu/food/the-bean-counter/',
     locate: { names: ['Shidler College of Business'], building: 'Shidler' },
-    meals: [],
+    meals: [
+      meal('Latte', ['Coffee and tea']),
+      meal('Chai latte', ['Coffee and tea']),
+      meal('Bagel with cream cheese', ['Vegetarian']),
+      meal('Veggie wrap', ['Vegetarian']),
+      meal('Club wrap'),
+      meal('Strawberry goat cheese salad', ['Vegetarian']),
+    ],
   },
   {
     slug: 'down-to-earth-honolulu',
@@ -321,5 +391,285 @@ export const RESTAURANTS = [
     source: 'https://www.hawaiimagazine.com/?p=133602',
     locate: { names: ['Waiola Shave Ice'], housenumber: '2135', street: 'Waiola' },
     meals: [meal('Shave ice'), meal('Azuki bowl')],
+  },
+
+  // ---------- More on campus ----------
+  {
+    slug: 'quick-bites-campus-center',
+    name: 'Quick Bites',
+    locationName: 'Campus Center, 2nd floor',
+    address: '2465 Campus Rd, Honolulu, HI 96822',
+    area: 'On campus',
+    category: 'Grab and go',
+    hours: 'Mon to Fri 8 am to 4 pm',
+    description: 'Convenience counter next to Jamba with coffee, baked goods, sandwiches, snacks and ice cream.',
+    source: 'https://uhm.sodexomyway.com/en-us/locations/quick-bites',
+    locate: campusCenter,
+    meals: [meal('Sandwich'), meal('Baked goods', ['Vegetarian']), meal('Coffee', ['Coffee and tea']), meal('Ice cream', ['Vegetarian'])],
+  },
+  {
+    slug: 'the-market-hale-noelani',
+    name: 'The Market',
+    locationName: 'Hale Noelani',
+    area: 'On campus',
+    category: 'Convenience store',
+    hours: 'Daily 3 to 11 pm',
+    mealPlan: true,
+    description: 'Late-night convenience store in student housing with made-to-order pizzas, plate lunches and smoothies, plus groceries and basics.',
+    source: 'https://uhm.sodexomyway.com/dining-near-me/the-market',
+    locate: { building: 'Hale Noelani' },
+    meals: [meal('Made to order pizza'), meal('Plate lunch', ['Plate lunch']), meal('Smoothie', ['Vegetarian'])],
+  },
+  {
+    slug: 'starbucks-gateway-cafe',
+    name: 'Starbucks at Gateway Café',
+    locationName: 'Gateway House',
+    area: 'On campus',
+    category: 'Coffee',
+    tags: ['Coffee and tea'],
+    hours: 'Mon to Fri 7 am to 9 pm · Sat to Sun 9 am to 9 pm',
+    mealPlan: true,
+    source: 'https://uhm.sodexomyway.com/dining-near-me/starbucks-at-gateway-cafe',
+    locate: { building: 'Gateway House' },
+    meals: [meal('Coffee and espresso drinks', ['Coffee and tea'])],
+  },
+
+  // ---------- Mōʻiliʻili ----------
+  {
+    slug: 'peace-cafe',
+    name: 'Peace Café',
+    locationName: 'King St near Hausten St',
+    address: '2239 S King St, Honolulu, HI 96826',
+    area: 'Mōʻiliʻili',
+    category: 'Vegan café',
+    tags: ['Vegetarian'],
+    hours: 'Mon 10 am to 4 pm · Tue to Sat 10 am to 8 pm',
+    description: 'All vegan plates, bowls and sandwiches. Most sandwiches come in a cheaper mini size.',
+    source: 'https://www.peacecafehawaii.com/menus/',
+    locate: { names: ['Peace Café', 'Peace Cafe'], housenumber: '2239', street: 'King' },
+    meals: [
+      ...[
+        ['Heart & Seoul bibimbap', 16.50],
+        ['Peace Plate', 16.95],
+        ['Katsu plate', 17.50],
+        ['Vegan poke bowl', 16.50],
+        ['Taco rice', 16.50],
+        ['Moroccan stew', 16.50],
+        ['Daily curry', 15.00],
+        ['Popeye sandwich (mini)', 12.00],
+        ['Cilantro hummus sandwich (mini)', 11.75],
+        ['Daily veggie soup', 6.00],
+        ['Super smoothie (16 oz)', 10.00],
+      ].map(([name, price, extra]) => priced('Peace Café menu', 'https://www.peacecafehawaii.com/menus/')(name, price, ['Vegetarian'], extra)),
+    ],
+  },
+  {
+    slug: 'fukuya-deli',
+    name: 'Fukuya Deli & Catering',
+    locationName: 'King St near University Ave',
+    address: '2710 S King St, Honolulu, HI 96826',
+    area: 'Mōʻiliʻili',
+    category: 'Okazuya (Japanese deli)',
+    tags: ['Plate lunch'],
+    hours: 'Wed to Sun 6 am to 2 pm · Closed Mon and Tue',
+    description: 'Family okazuya since 1939. Build a plate piece by piece (nori chicken, mochiko chicken, tempura, musubi) or grab a set bento. Go early: favorites sell out.',
+    source: 'https://fukuyadeli.com/deli-menu/',
+    locate: { names: ['Fukuya', 'Fukuya Delicatessen', 'Fukuya Deli'], housenumber: '2710', street: 'King' },
+    meals: [
+      ...[
+        ['Bento C', 15.90, ['Plate lunch']],
+        ['Bento A', 16.20, ['Plate lunch']],
+        ['Nori chicken (1 piece)', 4.35, ['High protein']],
+        ['Mochiko chicken (1 piece)', 3.85, ['High protein']],
+        ['Shoyu chicken (1 piece)', 3.15, ['High protein']],
+        ['Chow funn (1 serving)', 3.75],
+        ['Shrimp tempura (1 piece)', 2.20],
+        ['Spam musubi', 3.00],
+        ['Furikake musubi', 2.50, ['Vegetarian']],
+        ['Inari sushi (large)', 2.55, ['Vegetarian']],
+        ['Teri beef roll', 8.25],
+      ].map(([name, price, tags, extra]) => priced('Fukuya deli menu', 'https://fukuyadeli.com/deli-menu/')(name, price, tags, extra)),
+    ],
+  },
+  {
+    slug: 'dagon-burmese',
+    name: 'Dagon',
+    locationName: 'King St near University Ave',
+    address: '2671 S King St, Honolulu, HI 96826',
+    area: 'Mōʻiliʻili',
+    category: 'Burmese',
+    description: 'Burmese food, which mixes Thai, Indian and Chinese flavors, served family style. Lots of vegan and vegetarian dishes. The tea leaf salad is the one to try. Parking in back.',
+    source: 'https://www.toasttab.com/local/order/rangoon-burmese-other-location-2671-s-king-st',
+    locate: { names: ['Dagon', 'Dagon Burmese Cuisine'], housenumber: '2671', street: 'King' },
+    meals: [
+      meal('Tea leaf salad', ['Vegetarian']),
+      priced('Dagon online ordering', 'https://www.toasttab.com/local/order/rangoon-burmese-other-location-2671-s-king-st')('Mixed vegetables curry', 19.00, ['Vegetarian']),
+      meal('Burmese eggplant curry', ['Vegetarian']),
+      meal('Burmese samusas', ['Vegetarian']),
+      meal('Coconut rice', ['Vegetarian']),
+    ],
+  },
+  {
+    slug: 'honolulu-coffee-bakery-on-king',
+    name: 'Honolulu Coffee Bakery on King',
+    locationName: 'King St, the old Kōkua Market space',
+    address: '2643 S King St, Honolulu, HI 96826',
+    area: 'Mōʻiliʻili',
+    category: 'Coffee and bakery',
+    tags: ['Coffee and tea'],
+    hours: 'Daily 6 am to 4 pm',
+    description: 'Kona coffee, house-baked croissants and pastries, and a morning kitchen with brunch plates. Outdoor seating and a parking lot (first hour free with their QR code).',
+    source: 'https://www.honolulucoffee.com/pages/bakery-on-king',
+    // Not plain 'Honolulu Coffee': the chain has other cafés inside the search area.
+    locate: { names: ['Honolulu Coffee Bakery on King', 'Bakery on King'], housenumber: '2643', street: 'King' },
+    meals: [
+      priced('Honolulu Coffee online ordering', 'https://www.toasttab.com/local/order/honolulu-coffee-king-street')('Drip coffee', 4.65, ['Coffee and tea']),
+      priced('Honolulu Coffee online ordering', 'https://www.toasttab.com/local/order/honolulu-coffee-king-street')('Iced strawberry matcha (16 oz)', 9.00, ['Coffee and tea']),
+      meal('Specialty croissant', ['Vegetarian']),
+      meal('Loco moco with coffee demi-glace'),
+    ],
+  },
+  {
+    slug: 'hoiliili-market-farm-link',
+    name: 'Hōʻiliʻili Market by Farm Link',
+    locationName: 'Beretania St near Isenberg St',
+    address: '2065 S Beretania St, Honolulu, HI 96826',
+    area: 'Mōʻiliʻili',
+    category: 'Local grocery and deli',
+    hours: 'Daily 11 am to 7 pm',
+    description: 'Farm Link’s locally sourced grocery with a deli: sandwiches, pizza and a grab-and-go case with bentos and salads. The grab-and-go case is 20% off on Mondays.',
+    source: 'https://www.honolulumagazine.com/?p=816841',
+    locate: { names: ['Hōʻiliʻili Market', 'Hoiliili Market', 'Hō‘ili‘ili by Farm Link', 'Farm Link'], housenumber: '2065', street: 'Beretania' },
+    meals: [
+      meal('Italian sandwich'),
+      meal('Vegan sandwich', ['Vegetarian']),
+      meal('Japanese beef curry'),
+      meal('Roast chicken', ['High protein']),
+      meal('Tortang talong (eggplant omelette)', ['Vegetarian']),
+    ],
+  },
+  {
+    slug: 'sachi-sweets',
+    name: 'Sachi Sweets',
+    locationName: 'King St near McCully St',
+    address: '2080 S King St, Honolulu, HI 96826',
+    area: 'Mōʻiliʻili',
+    category: 'Japanese bentos and sweets',
+    description: 'Japanese bentos for about $15: unagi, chicken, butterfish, yakiniku, salmon and gyudon.',
+    source: 'https://onolicioushawaii.com/cheap-eats-in-honolulu/',
+    locate: { names: ['Sachi Sweets'], housenumber: '2080', street: 'King' },
+    meals: [
+      priced('Onolicious Hawaiʻi cheap eats list (visit price)', 'https://onolicioushawaii.com/cheap-eats-in-honolulu/')('Bento (unagi, butterfish, salmon, gyudon and more)', 15.00, ['Plate lunch']),
+    ],
+  },
+  {
+    slug: 'kahai-kitchen',
+    name: 'Kahai Kitchen',
+    locationName: 'Coolidge St near King St',
+    address: '946 Coolidge St, Honolulu, HI 96826',
+    area: 'Mōʻiliʻili',
+    category: 'Plate lunch',
+    tags: ['Plate lunch'],
+    description: 'Upgraded plate lunches, known for braised boneless beef short ribs. Moved here from Kalihi about 10 years ago.',
+    source: 'https://www.staradvertiser.com/2026/04/01/food/island-eats/moiliili-old-school-favorites-and-modern-bites/',
+    locate: { names: ['Kahai Kitchen', 'Kahai Street Kitchen'], housenumber: '946', street: 'Coolidge' },
+    meals: [meal('Braised short rib plate', ['Plate lunch', 'High protein']), meal('Plate lunch special', ['Plate lunch'])],
+  },
+
+  // ---------- Lower Mānoa (Mānoa Marketplace area) ----------
+  {
+    slug: 'andys-sandwiches',
+    name: 'Andy’s Sandwiches & Smoothies',
+    locationName: 'E Mānoa Rd, next to Starbucks',
+    address: '2904 E Manoa Rd, Honolulu, HI 96822',
+    area: 'Mānoa',
+    category: 'Sandwiches and smoothies',
+    hours: 'Mon to Fri 7 am to 4 pm · Closed Sat and Sun',
+    description: 'Mānoa sandwich shop with hot and cold sandwiches, vegetarian options and smoothies. Breakfast until 10:15 am. Parking behind the store.',
+    source: 'https://new.andyssandwiches.com/',
+    locate: { names: ['Andy’s Sandwiches & Smoothies', 'Andy\'s Sandwiches & Smoothies', 'Andy\'s Sandwiches'], housenumber: '2904', street: 'Manoa' },
+    meals: [
+      meal('Turkey, avocado, tomato and cheese sandwich'),
+      meal('Mānoa Delite (hot avocado and mushroom sandwich)', ['Vegetarian']),
+      meal('Hot turkey mushroom sandwich'),
+      meal('Papa tostada', ['Vegetarian']),
+      meal('Smoothie', ['Vegetarian']),
+      priced('Andy’s menu (Monday special; prices may change)', 'https://new.andyssandwiches.com/menu/')('Monday lasagna, meat or veggie', 10.99),
+    ],
+  },
+  {
+    slug: 'off-the-hook-poke-market',
+    name: 'Off the Hook Poke Market',
+    locationName: 'E Mānoa Rd, across from Mānoa Marketplace',
+    address: '2908 E Manoa Rd, Honolulu, HI 96822',
+    area: 'Mānoa',
+    category: 'Poke',
+    tags: ['Poke'],
+    hours: 'Mon to Sat 11 am to 6 pm',
+    description: 'Takeout poke counter with house-made shoyu. Known for cold ginger ahi. Bowls or by the pound; no indoor seating.',
+    source: 'https://www.honolulumagazine.com/?p=45808',
+    locate: { names: ['Off the Hook Poke Market', 'Off The Hook Poke Market'], housenumber: '2908', street: 'Manoa' },
+    meals: [
+      meal('Poke bowl', ['Poke', 'High protein']),
+      meal('Cold ginger ahi poke', ['Poke', 'High protein']),
+      meal('Spicy ahi poke', ['Poke', 'High protein']),
+      meal('Wasabi furikake ahi poke', ['Poke', 'High protein']),
+      meal('Miso ginger tako poke', ['Poke', 'High protein']),
+    ],
+  },
+  {
+    slug: 'bangkok-chef-manoa',
+    name: 'Bangkok Chef Mānoa',
+    locationName: 'Mānoa Marketplace',
+    address: '2955 E Manoa Rd, Honolulu, HI 96822',
+    area: 'Mānoa',
+    category: 'Thai',
+    hours: 'Mon to Sat 10:30 am to 8 pm · Sun 11:30 am to 8 pm',
+    description: 'Counter-service Thai: curries, stir fries, pad thai and papaya salad.',
+    source: 'https://bangkokchefexpress.com/',
+    // Only the Mānoa branch's name: other Bangkok Chef pins nearby may be old locations.
+    locate: { names: ['Bangkok Chef Manoa', 'Bangkok Chef Mānoa'], housenumber: '2955', street: 'Manoa' },
+    meals: [
+      ...[
+        ['Green curry', 15.95],
+        ['Yellow curry', 15.95],
+        ['Eggplant chicken', 15.95],
+        ['House combo', 16.95],
+      ].map(([name, price]) => priced('Bangkok Chef Mānoa online ordering', 'https://order.online/store/-276243/')(name, price)),
+      meal('Pad thai'),
+      meal('Papaya salad', ['Vegetarian']),
+    ],
+  },
+
+  // ---------- Kapahulu ----------
+  {
+    slug: 'leonards-bakery',
+    name: 'Leonard’s Bakery',
+    locationName: 'Kapahulu Ave',
+    address: '933 Kapahulu Ave, Honolulu, HI 96816',
+    area: 'Kapahulu',
+    category: 'Bakery',
+    hours: 'Daily 5:30 am to 7 pm',
+    description: 'The malasada bakery: hot Portuguese doughnuts, plain or filled (malasada puffs), plus pão doce sweet bread.',
+    source: 'https://www.leonardshawaii.com/',
+    locate: { names: ['Leonard’s Bakery', 'Leonard\'s Bakery', 'Leonard\'s'], housenumber: '933', street: 'Kapahulu' },
+    meals: [meal('Malasada', ['Vegetarian']), meal('Malasada puff', ['Vegetarian']), meal('Pão doce sweet bread', ['Vegetarian'])],
+  },
+  {
+    slug: 'ono-seafood',
+    name: 'ʻOno Seafood',
+    locationName: 'Kapahulu Ave',
+    address: '747 Kapahulu Ave, Honolulu, HI 96816',
+    area: 'Kapahulu',
+    category: 'Poke',
+    tags: ['Poke'],
+    description: 'Tiny, no-frills poke counter open since 1995. Every bowl is made to order over rice; add furikake.',
+    source: 'https://www.hawaiimagazine.com/top-poke-spot-on-oahu-according-to-yelp/',
+    locate: { names: ['Ono Seafood', 'ʻOno Seafood', "'Ono Seafood"], housenumber: '747', street: 'Kapahulu' },
+    meals: [
+      meal('Poke bowl', ['Poke', 'High protein']),
+      meal('Shoyu ahi poke', ['Poke', 'High protein']),
+      meal('Spicy ahi poke', ['Poke', 'High protein']),
+    ],
   },
 ];

@@ -3,6 +3,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { locateElements, nearbyElements } from './support/overpass-fixture.mjs';
+import { RESTAURANTS } from '../api/_lib/places-data.js';
 import { call } from './support/http.mjs';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -34,7 +35,7 @@ const list = async () => (await call(restaurants, { url: '/api/restaurants' })).
 test('the first request seeds the places and finds them on the map', options, async () => {
   const data = await list();
   assert.equal(data.source, 'database');
-  assert.equal(data.restaurants.length, 19);
+  assert.equal(data.restaurants.length, RESTAURANTS.length);
   assert.deepEqual({ name: data.origin.name, lat: data.origin.lat, lng: data.origin.lng }, { name: 'Campus Center', lat: 21.2984, lng: -157.8191 });
   const unmapped = data.restaurants.filter(place => place.lat === null).map(place => place.slug);
   assert.deepEqual(unmapped, ['bean-counter-shidler']);

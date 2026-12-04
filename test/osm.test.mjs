@@ -30,7 +30,7 @@ test('locateQuery asks for food places, named buildings and street addresses ins
   assert.match(query, /\[out:json\]/);
   assert.match(query, /nwr\["name"~"\^\(Paradise Palms\|Campus Center\|Hemenway Hall/);
   assert.match(query, /nwr\["addr:housenumber"="2332"\]\["addr:street"~"Young",i\]/);
-  assert.match(query, /21\.28,-157\.84,21\.31,-157\.8/);
+  assert.match(query, /21\.278,-157\.84,21\.315,-157\.8/);
   assert.match(query, /out tags center;$/);
 });
 
@@ -55,4 +55,9 @@ test('osmPlace keeps named places and describes them', () => {
   assert.equal(osmCategory({ amenity: 'fast_food' }), 'Counter service');
   assert.equal(osmCategory({ shop: 'bakery' }), 'Bakery');
   assert.match(aroundQuery(21.298, -157.819, 800), /around:800,21\.298,-157\.819/);
+});
+
+test('every seeded place except the Shidler coffee counter finds a pin in the test map data', () => {
+  const unmapped = RESTAURANTS.filter(place => !matchLocation(place.locate, locateElements)).map(place => place.slug);
+  assert.deepEqual(unmapped, ['bean-counter-shidler']);
 });
