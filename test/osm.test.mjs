@@ -61,3 +61,11 @@ test('every seeded place except the Shidler coffee counter finds a pin in the te
   const unmapped = RESTAURANTS.filter(place => !matchLocation(place.locate, locateElements)).map(place => place.slug);
   assert.deepEqual(unmapped, ['bean-counter-shidler']);
 });
+
+test('menus merge without repeating a meal name inside a place', () => {
+  for (const place of RESTAURANTS) {
+    const names = place.meals.map(meal => meal.name);
+    assert.equal(new Set(names).size, names.length, `${place.slug} repeats a meal name`);
+    for (const meal of place.meals) assert.ok(meal.name && Array.isArray(meal.tags), `${place.slug} has a malformed meal`);
+  }
+});

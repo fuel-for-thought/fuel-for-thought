@@ -2,6 +2,7 @@
 import { distanceMeters, hasPoint, WALKABLE_MINUTES, withWalkTimes } from './geo.js';
 import { goalFilters } from './goal-filters.js';
 import { icons } from './icons.js';
+import { fromPrice, isMealItem } from './prices.js';
 import { L, createMap, esc, getJson, mealVisual, money, originIcon, pinIcon, placeUrl, safeUrl, shortWhere, youIcon } from './food-common.js';
 
 const grid = document.querySelector('#meal-grid');
@@ -55,14 +56,14 @@ function start() {
   const placeText = place => [place.name, place.category, place.locationName, place.area, ...place.tags, ...place.meals.map(meal => meal.name)].join(' ');
 
   const FILTERS = {
-    under10: ({ meal }) => meal.price !== null && meal.price < 10,
+    under10: ({ meal }) => meal.price !== null && meal.price < 10 && isMealItem(meal),
     walk: ({ place }) => place.walkMinutes !== null && place.walkMinutes <= WALKABLE_MINUTES,
     vegetarian: ({ meal, place }) => meal.tags.includes('Vegetarian') || place.tags.includes('Vegetarian'),
     protein: ({ meal }) => meal.tags.includes('High protein'),
   };
   const LAST = 1e9;
   const MEAL_FILTERS = ['under10', 'vegetarian', 'protein'];
-  const cheapest = meals => Math.min(...meals.map(meal => meal.price ?? LAST));
+  const cheapest = meals => fromPrice(meals) ?? LAST;
   const walk = card => card.place.walkMinutes ?? LAST;
   const byName = (a, b) => a.place.name.localeCompare(b.place.name);
   const hasPhoto = card => Number(card.place.meals.some(meal => meal.image));
@@ -114,7 +115,8 @@ function start() {
   }
 
   function card({ place, meals }) {
-    const shown = [...meals].sort((a, b) => Number(b.price !== null) - Number(a.price !== null)).slice(0, 3);
+    // Meals before snacks and drinks, and priced items first, so the card leads with real meals.
+    const shown = [...meals].sort((a, b) => Number(isMealItem(b)) - Number(isMealItem(a)) || Number(b.price !== null) - Number(a.price !== null)).slice(0, 3);
     const more = meals.length - shown.length;
     const photoMeal = meals.find(meal => meal.image) || place.meals.find(meal => meal.image);
     const { photo, icon } = mealVisual(photoMeal || { name: place.category, tags: place.tags }, place);

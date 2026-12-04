@@ -1,5 +1,5 @@
 // Real places to eat on and near the UH Mānoa campus, used to seed the restaurants and meals tables.
-// No imports here, so build scripts and tests can load it without the database code.
+// It only imports menus.js (plain data), so build scripts and tests can load it without the database code.
 //
 // Where the data comes from (checked December 2026):
 // - On-campus vendors, hours and menus: UH Mānoa Food and Dining Services, https://manoa.hawaii.edu/food/places-to-eat/
@@ -36,6 +36,8 @@ const FOOD_TRUCKS = 'https://manoa.hawaii.edu/food/places-to-eat/';
 const checked = '2026-12-04';
 // A meal with a price from a source, stored with the source and the date it was checked.
 const priced = (source, url) => (name, price, tags = [], extra = {}) => meal(name, tags, { price, priceSource: source, priceSourceUrl: url, priceChecked: checked, ...extra });
+
+import { MENUS } from './menus.js';
 
 const meal = (name, tags = [], extra = {}) => ({ name, tags, price: null, image: null, priceNote: null, ...extra });
 
@@ -145,11 +147,7 @@ export const RESTAURANTS = [
     hours: 'Mon to Fri 7 am to 2 pm',
     source: 'https://manoa.hawaii.edu/food/dunkin/',
     locate: paradisePalms,
-    meals: [
-      meal('Hot or iced coffee', ['Coffee and tea']),
-      meal('Donut'),
-      meal('Breakfast sandwich'),
-    ],
+    meals: [],
   },
   {
     slug: 'campus-center-food-court',
@@ -181,7 +179,7 @@ export const RESTAURANTS = [
     hours: 'Mon to Thu 8 am to 6 pm · Fri 8 am to 5 pm',
     source: FOOD_SERVICES,
     locate: campusCenter,
-    meals: [meal('Made to order sub'), meal('Veggie Delite sub', ['Vegetarian'])],
+    meals: [],
   },
   {
     slug: 'taco-bell-campus-center',
@@ -194,7 +192,7 @@ export const RESTAURANTS = [
     description: 'Tacos, quesadillas, nachos and burritos. First floor of Campus Center, across from the ATMs.',
     source: 'https://manoa.hawaii.edu/studentlife/dining/',
     locate: campusCenter,
-    meals: [meal('Tacos'), meal('Quesadilla'), meal('Burrito'), meal('Nachos')],
+    meals: [],
   },
   {
     slug: 'starbucks-campus-center',
@@ -208,7 +206,7 @@ export const RESTAURANTS = [
     mealPlan: true,
     source: FOOD_SERVICES,
     locate: campusCenter,
-    meals: [meal('Coffee and espresso drinks', ['Coffee and tea'])],
+    meals: [],
   },
   {
     slug: 'jamba-campus-center',
@@ -221,7 +219,7 @@ export const RESTAURANTS = [
     mealPlan: true,
     source: FOOD_SERVICES,
     locate: campusCenter,
-    meals: [meal('Smoothie', ['Vegetarian'])],
+    meals: [],
   },
   {
     slug: 'ding-tea-campus-center',
@@ -236,7 +234,7 @@ export const RESTAURANTS = [
     description: 'Iced milk tea, with boba if you like. First floor of Campus Center near the vending machines and ATMs.',
     source: FOOD_SERVICES,
     locate: campusCenter,
-    meals: [meal('Milk tea with boba', ['Coffee and tea'])],
+    meals: [],
   },
   {
     slug: 'ba-le-hemenway-hall',
@@ -308,13 +306,7 @@ export const RESTAURANTS = [
       meal('Lao sausage plate from Saap Saap HI', ['Plate lunch']),
       meal('Four taco combo plate from Mexi-Hale', ['High protein']),
       meal('Veek Loco from Veek', ['Vegetarian']),
-      meal('Wood-fired pizza from Beyond The Crust'),
       meal('Chicago dog from Krazy Dogs'),
-      meal('Hot bread from Molokai Hot Bread', ['Vegetarian']),
-      meal('Matcha latte from Yame Matcha House', ['Coffee and tea']),
-      meal('Coffee from Kooks Coffee', ['Coffee and tea']),
-      meal('Fresh juice from Island Banana Juice', ['Vegetarian']),
-      meal('Real fruit ice cream from Perfect Day', ['Vegetarian']),
     ],
   },
   {
@@ -377,7 +369,7 @@ export const RESTAURANTS = [
       meal('Regular poke bowl', ['Poke', 'High protein'], {
         image: 'poke-bowl', price: 15.90, priceSource: 'Yama’s catering menu on ezCater', priceSourceUrl: 'https://www.ezcater.com/catering/yamas-fish-market-3', priceChecked: '2026-12-01',
       }),
-      meal('Hawaiian plate with laulau', ['Plate lunch', 'High protein']),
+      priced('Yama’s catering menu on ezCater', 'https://www.ezcater.com/catering/yamas-fish-market-3')('Hawaiian plate with laulau', 21.75, ['Plate lunch', 'High protein']),
     ],
   },
   {
@@ -390,7 +382,10 @@ export const RESTAURANTS = [
     description: 'Shave ice from a corner store that has been here since the 1940s. The top seller is the azuki bowl with condensed milk, azuki beans and mochi.',
     source: 'https://www.hawaiimagazine.com/?p=133602',
     locate: { names: ['Waiola Shave Ice'], housenumber: '2135', street: 'Waiola' },
-    meals: [meal('Shave ice'), meal('Azuki bowl')],
+    meals: [
+      priced('Hawaii Magazine (small cup)', 'https://www.hawaiimagazine.com/?p=133602')('Shave ice', 4.00, ['Vegetarian', 'Snack or drink']),
+      priced('Honolulu Star-Advertiser', 'https://staradvertiser.com/?p=1131661')('Azuki bowl', 6.00, ['Vegetarian', 'Snack or drink']),
+    ],
   },
 
   // ---------- More on campus ----------
@@ -405,7 +400,7 @@ export const RESTAURANTS = [
     description: 'Convenience counter next to Jamba with coffee, baked goods, sandwiches, snacks and ice cream.',
     source: 'https://uhm.sodexomyway.com/en-us/locations/quick-bites',
     locate: campusCenter,
-    meals: [meal('Sandwich'), meal('Baked goods', ['Vegetarian']), meal('Coffee', ['Coffee and tea']), meal('Ice cream', ['Vegetarian'])],
+    meals: [meal('Sandwich'), meal('Baked goods', ['Vegetarian', 'Snack or drink']), meal('Coffee', ['Coffee and tea']), meal('Ice cream', ['Vegetarian', 'Snack or drink']), meal('Snacks', ['Snack or drink'])],
   },
   {
     slug: 'the-market-hale-noelani',
@@ -418,7 +413,7 @@ export const RESTAURANTS = [
     description: 'Late-night convenience store in student housing with made-to-order pizzas, plate lunches and smoothies, plus groceries and basics.',
     source: 'https://uhm.sodexomyway.com/dining-near-me/the-market',
     locate: { building: 'Hale Noelani' },
-    meals: [meal('Made to order pizza'), meal('Plate lunch', ['Plate lunch']), meal('Smoothie', ['Vegetarian'])],
+    meals: [meal('Made to order pizza'), meal('Plate lunch', ['Plate lunch']), meal('Smoothie', ['Vegetarian', 'Snack or drink'])],
   },
   {
     slug: 'starbucks-gateway-cafe',
@@ -431,7 +426,7 @@ export const RESTAURANTS = [
     mealPlan: true,
     source: 'https://uhm.sodexomyway.com/dining-near-me/starbucks-at-gateway-cafe',
     locate: { building: 'Gateway House' },
-    meals: [meal('Coffee and espresso drinks', ['Coffee and tea'])],
+    meals: [],
   },
 
   // ---------- Mōʻiliʻili ----------
@@ -459,7 +454,7 @@ export const RESTAURANTS = [
         ['Popeye sandwich (mini)', 12.00],
         ['Cilantro hummus sandwich (mini)', 11.75],
         ['Daily veggie soup', 6.00],
-        ['Super smoothie (16 oz)', 10.00],
+        ['Super smoothie (16 oz)', 10.00, { tags: ['Vegetarian', 'Snack or drink'] }],
       ].map(([name, price, extra]) => priced('Peace Café menu', 'https://www.peacecafehawaii.com/menus/')(name, price, ['Vegetarian'], extra)),
     ],
   },
@@ -525,7 +520,7 @@ export const RESTAURANTS = [
     meals: [
       priced('Honolulu Coffee online ordering', 'https://www.toasttab.com/local/order/honolulu-coffee-king-street')('Drip coffee', 4.65, ['Coffee and tea']),
       priced('Honolulu Coffee online ordering', 'https://www.toasttab.com/local/order/honolulu-coffee-king-street')('Iced strawberry matcha (16 oz)', 9.00, ['Coffee and tea']),
-      meal('Specialty croissant', ['Vegetarian']),
+      meal('Specialty croissant', ['Vegetarian', 'Snack or drink']),
       meal('Loco moco with coffee demi-glace'),
     ],
   },
@@ -573,7 +568,7 @@ export const RESTAURANTS = [
     description: 'Upgraded plate lunches, known for braised boneless beef short ribs. Moved here from Kalihi about 10 years ago.',
     source: 'https://www.staradvertiser.com/2026/04/01/food/island-eats/moiliili-old-school-favorites-and-modern-bites/',
     locate: { names: ['Kahai Kitchen', 'Kahai Street Kitchen'], housenumber: '946', street: 'Coolidge' },
-    meals: [meal('Braised short rib plate', ['Plate lunch', 'High protein']), meal('Plate lunch special', ['Plate lunch'])],
+    meals: [],
   },
 
   // ---------- Lower Mānoa (Mānoa Marketplace area) ----------
@@ -593,7 +588,7 @@ export const RESTAURANTS = [
       meal('Mānoa Delite (hot avocado and mushroom sandwich)', ['Vegetarian']),
       meal('Hot turkey mushroom sandwich'),
       meal('Papa tostada', ['Vegetarian']),
-      meal('Smoothie', ['Vegetarian']),
+      meal('Smoothie', ['Vegetarian', 'Snack or drink']),
       priced('Andy’s menu (Monday special; prices may change)', 'https://new.andyssandwiches.com/menu/')('Monday lasagna, meat or veggie', 10.99),
     ],
   },
@@ -653,7 +648,7 @@ export const RESTAURANTS = [
     description: 'The malasada bakery: hot Portuguese doughnuts, plain or filled (malasada puffs), plus pão doce sweet bread.',
     source: 'https://www.leonardshawaii.com/',
     locate: { names: ['Leonard’s Bakery', 'Leonard\'s Bakery', 'Leonard\'s'], housenumber: '933', street: 'Kapahulu' },
-    meals: [meal('Malasada', ['Vegetarian']), meal('Malasada puff', ['Vegetarian']), meal('Pão doce sweet bread', ['Vegetarian'])],
+    meals: [],
   },
   {
     slug: 'ono-seafood',
@@ -673,3 +668,12 @@ export const RESTAURANTS = [
     ],
   },
 ];
+
+// Add each place's full menu from menus.js. A name already listed above keeps its first entry.
+for (const place of RESTAURANTS) {
+  const names = new Set(place.meals.map(item => item.name));
+  for (const item of MENUS[place.slug] || []) {
+    if (!names.has(item.name)) place.meals.push(item);
+    names.add(item.name);
+  }
+}

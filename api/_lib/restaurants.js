@@ -2,6 +2,7 @@ import { db, ensureSchema, hasDatabase } from './db.js';
 import { AREA_BBOX, ORIGIN, RESTAURANTS, SEED_VERSION } from './places-data.js';
 import { locateQuery, matchLocation, overpass } from './osm.js';
 import { hasPoint, withWalkTimes } from '../../public/geo.js';
+import { fromPrice } from '../../public/prices.js';
 
 // How long to wait before asking OpenStreetMap again about places it couldn't find, and how often to try.
 const RETRY_MINUTES = 30;
@@ -28,8 +29,7 @@ const fallbackOrigin = () => ({ name: ORIGIN.name, ...ORIGIN.fallback, approxima
 
 function finish(restaurants, origin) {
   return withWalkTimes(restaurants, origin).map(place => {
-    const prices = place.meals.map(meal => meal.price).filter(price => price !== null);
-    return { ...place, fromPrice: prices.length ? Math.min(...prices) : null };
+    return { ...place, fromPrice: fromPrice(place.meals) };
   });
 }
 

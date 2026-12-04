@@ -2,6 +2,7 @@
 // signed-in students report what they paid.
 import { distanceMeters, formatMiles, hasPoint } from './geo.js';
 import { L, createMap, esc, getJson, money, originIcon, pinIcon, safeUrl } from './food-common.js';
+import { fromPrice } from './prices.js';
 
 const heading = document.querySelector('#place-name');
 if (heading) start();
@@ -65,8 +66,8 @@ async function start() {
   const reportButton = meal => (meal.id ? `<button class="report-button" type="button" data-meal="${meal.id}">Report price</button>` : '');
 
   function renderStats() {
-    const prices = place.meals.map(meal => meal.price).filter(price => price !== null);
-    const from = prices.length ? money(Math.min(...prices)) : 'Not reported';
+    const cheapest = fromPrice(place.meals);
+    const from = cheapest !== null ? money(cheapest) : 'Not reported';
     const stats = [
       ['Meals from', from],
       [`Walk from ${origin.name}`, place.walkMinutes !== null ? `${place.walkMinutes} min` : 'Not mapped yet'],

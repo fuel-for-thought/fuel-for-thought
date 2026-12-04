@@ -43,7 +43,7 @@ test('the first request seeds the places and finds them on the map', options, as
   assert.deepEqual(haleAloha.meals.map(meal => meal.price), [14, 17]);
   assert.equal(haleAloha.fromPrice, 14);
   const dte = data.restaurants.find(place => place.slug === 'down-to-earth-honolulu');
-  assert.equal(dte.fromPrice, 4.99);
+  assert.equal(dte.fromPrice, 2.99);
   assert.ok(dte.walkMinutes > 5 && dte.walkMinutes < 20, `walk time ${dte.walkMinutes}`);
   assert.equal(lookups, 1);
 });
