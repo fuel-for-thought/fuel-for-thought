@@ -73,7 +73,8 @@ async function start() {
       ['Distance', place.distanceM !== null ? formatMiles(place.distanceM) : place.area],
       place.area === 'On campus' ? ['Meal plan', place.mealPlan ? 'Accepted' : 'Not accepted'] : ['Area', place.area],
     ];
-    els.stats.innerHTML = stats.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('');
+    const empty = new Set(['Not reported', 'Not mapped yet']);
+    els.stats.innerHTML = stats.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd${empty.has(value) ? ' class="is-empty"' : ''}>${esc(value)}</dd></div>`).join('');
   }
 
   function renderMenu() {
