@@ -1,11 +1,13 @@
 // Place page: /place?slug=… shows one place's menu, prices, hours and map, and lets
 // signed-in students report what they paid.
 import { distanceMeters, formatMiles, hasPoint } from './geo.js';
-import { L, createMap, esc, getJson, money, originIcon, pinIcon, safeUrl } from './food-common.js';
+import { L, createMap, esc, getJson, money, originIcon, pinIcon, reduceMotion, safeUrl } from './food-common.js';
+import { fromPrice, isMealItem, SNACK_TAG } from './prices.js';
 
 const heading = document.querySelector('#place-name');
 if (heading) start();
 
+const fold = text => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ʻ’']/g, '').toLowerCase();
 const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 const hostOf = url => {
@@ -24,6 +26,9 @@ async function start() {
     body: $('#place-body'),
     stats: $('#place-stats'),
     rows: $('#menu-rows'),
+    filter: $('#menu-filter'),
+    filterLabel: $('#menu-filter-label'),
+    filterEmpty: $('#menu-filter-empty'),
     menuNote: $('#menu-note'),
     description: $('#place-description'),
     details: $('#place-details'),
@@ -65,23 +70,72 @@ async function start() {
   const reportButton = meal => (meal.id ? `<button class="report-button" type="button" data-meal="${meal.id}">Report price</button>` : '');
 
   function renderStats() {
-    const prices = place.meals.map(meal => meal.price).filter(price => price !== null);
-    const from = prices.length ? money(Math.min(...prices)) : 'Not reported';
+    const cheapest = fromPrice(place.meals);
+    const from = cheapest !== null ? money(cheapest) : 'Not reported';
     const stats = [
       ['Meals from', from],
       [`Walk from ${origin.name}`, place.walkMinutes !== null ? `${place.walkMinutes} min` : 'Not mapped yet'],
-      ['Distance', place.distanceM !== null ? formatMiles(place.distanceM) : place.area],
+      ['Distance', place.distanceM !== null ? formatMiles(place.distanceM) : place.area === 'On campus' ? 'On campus' : 'Not mapped yet'],
       place.area === 'On campus' ? ['Meal plan', place.mealPlan ? 'Accepted' : 'Not accepted'] : ['Area', place.area],
     ];
-    els.stats.innerHTML = stats.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('');
+    const empty = new Set(['Not reported', 'Not mapped yet']);
+    els.stats.innerHTML = stats.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd${empty.has(value) ? ' class="is-empty"' : ''}>${esc(value)}</dd></div>`).join('');
   }
 
-  function renderMenu() {
-    els.rows.innerHTML = place.meals.map(meal => `<tr data-meal="${meal.id ?? ''}">
-      <th scope="row">${esc(meal.name)}${meal.tags.length ? `<div>${meal.tags.map(tag => `<span class="tag">${esc(tag)}</span>`).join('')}</div>` : ''}</th>
+  // Long menus are split into sections: one per truck on Food Truck Row ("… from Truck name"),
+  // otherwise meals first and snacks and drinks after. Sections fold so a long menu stays scannable.
+  const TRUCK = / from (.+)$/;
+  function menuSections(meals) {
+    const trucks = new Set(meals.map(meal => meal.name.match(TRUCK)?.[1]).filter(Boolean));
+    if (trucks.size >= 2) {
+      const groups = new Map();
+      for (const meal of meals) {
+        const key = meal.name.match(TRUCK)?.[1] || 'More';
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(meal);
+      }
+      return [...groups].map(([title, items]) => ({ title, items, strip: TRUCK }));
+    }
+    const mains = meals.filter(isMealItem);
+    const extras = meals.filter(meal => !isMealItem(meal));
+    if (!mains.length || !extras.length) return [{ title: null, items: meals }];
+    return [{ title: 'Meals', items: mains }, { title: 'Snacks and drinks', items: extras, hideTag: SNACK_TAG }];
+  }
+
+  const menuRow = (meal, section) => {
+    const name = section.strip ? meal.name.replace(section.strip, '') : meal.name;
+    const tags = meal.tags.filter(tag => tag !== section.hideTag);
+    return `<tr data-meal="${meal.id ?? ''}" data-search="${esc([meal.name, ...meal.tags].join(' '))}">
+      <th scope="row">${esc(name)}${tags.length ? `<div>${tags.map(tag => `<span class="tag">${esc(tag)}</span>`).join('')}</div>` : ''}</th>
       <td class="price-cell">${priceCell(meal)}</td>
       <td class="report-cell">${reportButton(meal)}</td>
-    </tr>`).join('') || '<tr><td colspan="3" class="price-missing">No menu items yet. Check back soon.</td></tr>';
+    </tr>`;
+  };
+  const menuTable = (section, hideHead) => `<table class="menu-table live-menu">
+      <thead${hideHead ? ' class="visually-hidden"' : ''}><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col"><span class="visually-hidden">Report a price</span></th></tr></thead>
+      <tbody>${section.items.map(meal => menuRow(meal, section)).join('')}</tbody>
+    </table>`;
+
+  function renderMenu() {
+    const sections = menuSections(place.meals);
+    const folds = sections.length > 1 || place.meals.length > 12;
+    if (!place.meals.length) {
+      els.rows.innerHTML = '<p class="price-missing">No menu items yet. Check back soon.</p>';
+    } else if (!folds) {
+      els.rows.innerHTML = menuTable(sections[0], false);
+    } else {
+      // With many sections (the food trucks) start folded so the list reads as an overview.
+      const startOpen = index => sections.length <= 3 || index === 0;
+      els.rows.innerHTML = sections.map((section, index) => {
+        const from = fromPrice(section.items);
+        const meta = [`${section.items.length} ${section.items.length === 1 ? 'item' : 'items'}`, from !== null ? `from ${money(from)}` : ''].filter(Boolean).join(' · ');
+        return `<details class="menu-group"${startOpen(index) ? ' open data-open' : ''}>
+          <summary><span class="menu-group-name">${esc(section.title || 'Menu')}</span><span class="menu-group-meta">${esc(meta)}</span></summary>
+          ${menuTable(section, true)}
+        </details>`;
+      }).join('');
+    }
+    els.filterLabel.hidden = place.meals.length <= 15;
     const canReport = place.meals.some(meal => meal.id);
     els.menuNote.textContent = canReport
       ? 'Prices change. If you paid something different, report it so other students see the current price.'
@@ -167,7 +221,11 @@ async function start() {
         }
         if (!response.ok) throw new Error(result.error || 'That price didn’t save. Try again.');
         Object.assign(meal, { price: result.price, reportedAt: result.reportedAt, reports: result.reports, priceSource: null });
-        row.querySelector('.price-cell').innerHTML = priceCell(meal);
+        const priceCellEl = row.querySelector('.price-cell');
+        priceCellEl.innerHTML = priceCell(meal);
+        // A short gold wash on the new price confirms which number changed.
+        priceCellEl.animate([{ backgroundColor: 'rgb(241 190 59 / 45%)' }, { backgroundColor: 'rgb(241 190 59 / 0%)' }],
+          { duration: 900, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
         closeReport(cell, meal);
         cell.insertAdjacentHTML('beforeend', '<span class="report-status" role="status">Thanks! Price saved.</span>');
         renderStats();
@@ -178,6 +236,28 @@ async function start() {
       }
     });
   }
+
+  // Search this menu: hide rows that don't match, open the sections that do.
+  els.filter.addEventListener('input', () => {
+    const words = fold(els.filter.value).split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const row of els.rows.querySelectorAll('tr[data-search]')) {
+      row.hidden = !words.every(word => fold(row.dataset.search).includes(word));
+      if (!row.hidden) shown += 1;
+    }
+    for (const group of els.rows.querySelectorAll('.menu-group')) {
+      const matches = group.querySelector('tr[data-search]:not([hidden])');
+      group.hidden = !matches;
+      group.open = words.length ? Boolean(matches) : group.hasAttribute('data-open');
+    }
+    els.filterEmpty.hidden = shown > 0;
+  });
+  els.filter.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !els.filter.value) return;
+    event.preventDefault();
+    els.filter.value = '';
+    els.filter.dispatchEvent(new Event('input'));
+  });
 
   els.rows.addEventListener('click', event => {
     const button = event.target.closest('.report-button');
@@ -197,5 +277,5 @@ async function start() {
     console.error(error);
     els.caption.textContent = 'The map couldn’t load.';
   }
-  if (location.hash === '#menu') document.querySelector('#menu').scrollIntoView();
+  if (location.hash === '#menu') document.querySelector('#menu').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth' });
 }

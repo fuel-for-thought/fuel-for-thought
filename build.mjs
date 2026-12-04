@@ -20,11 +20,11 @@ const card = ([initials, user, time, place, rating, note, tags, helpful], index)
   <div class="stars" aria-label="${rating} out of 5 stars">${'★'.repeat(rating)}<span>${'★'.repeat(5 - rating)}</span></div>
   <p>${note}</p>
   <div class="post-footer"><div>${tags.map(tag => `<span class="tag">${tag}</span>`).join('')}</div>
-  <a class="helpful" href="/sign-in">♧ ${helpful} found this helpful</a></div>
+  <a class="helpful" href="/sign-in">${icons.thumbsUp}${helpful} found this helpful</a></div>
 </article>`;
 
 const community = `<div class="columns"><section aria-label="Community posts">
-  <div class="toolbar"><input id="search" type="search" aria-label="Search posts or places" placeholder="Search posts or places"><button class="button" id="new-post" type="button" aria-expanded="false" aria-controls="post-form">＋ New post</button></div>
+  <div class="toolbar"><input id="search" type="search" aria-label="Search posts or places" placeholder="Search posts or places"><button class="button" id="new-post" type="button" aria-expanded="false" aria-controls="post-form">${icons.plus}New post</button></div>
   <div class="filters" aria-label="Filter posts">${filters.map(tag => `<button type="button" aria-pressed="false">${tag}</button>`).join('')}</div>
   <form id="post-form" class="panel" hidden>
     <p><label for="post-title">Title</label><br><input id="post-title" name="title" maxlength="120" required></p>
@@ -34,7 +34,6 @@ const community = `<div class="columns"><section aria-label="Community posts">
   </form>
   <p id="feed-status" role="status"></p>
   <div id="posts">${posts.map(card).join('')}</div><p id="empty" hidden>No posts match your search.</p>
-  <p class="fine">Sample posts for Milestone 1.</p>
 </section><aside aria-label="Community resources">
   <section class="panel"><h2>Most helpful this week</h2><ol>
   <li>${link(posts[0][3], detail(0))}<small>from $8, 8 min walk</small></li>

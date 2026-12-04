@@ -2,7 +2,8 @@
 import { distanceMeters, hasPoint, WALKABLE_MINUTES, withWalkTimes } from './geo.js';
 import { goalFilters } from './goal-filters.js';
 import { icons } from './icons.js';
-import { L, createMap, esc, getJson, mealVisual, money, originIcon, pinIcon, placeUrl, safeUrl, shortWhere, youIcon } from './food-common.js';
+import { fromPrice, isMealItem } from './prices.js';
+import { L, createMap, esc, getJson, mealVisual, money, originIcon, pinIcon, placeUrl, reduceMotion, safeUrl, shortWhere, youIcon } from './food-common.js';
 
 const grid = document.querySelector('#meal-grid');
 if (grid) start();
@@ -55,14 +56,14 @@ function start() {
   const placeText = place => [place.name, place.category, place.locationName, place.area, ...place.tags, ...place.meals.map(meal => meal.name)].join(' ');
 
   const FILTERS = {
-    under10: ({ meal }) => meal.price !== null && meal.price < 10,
+    under10: ({ meal }) => meal.price !== null && meal.price < 10 && isMealItem(meal),
     walk: ({ place }) => place.walkMinutes !== null && place.walkMinutes <= WALKABLE_MINUTES,
     vegetarian: ({ meal, place }) => meal.tags.includes('Vegetarian') || place.tags.includes('Vegetarian'),
     protein: ({ meal }) => meal.tags.includes('High protein'),
   };
   const LAST = 1e9;
   const MEAL_FILTERS = ['under10', 'vegetarian', 'protein'];
-  const cheapest = meals => Math.min(...meals.map(meal => meal.price ?? LAST));
+  const cheapest = meals => fromPrice(meals) ?? LAST;
   const walk = card => card.place.walkMinutes ?? LAST;
   const byName = (a, b) => a.place.name.localeCompare(b.place.name);
   const hasPhoto = card => Number(card.place.meals.some(meal => meal.image));
@@ -106,23 +107,30 @@ function start() {
     }).sort(SORTS[state.sort] || SORTS.recommended);
   }
 
-  function foodRow(meal) {
+  function foodRow(meal, showMissing = true) {
     const price = meal.price !== null ? `<span class="food-price">${money(meal.price)}</span>`
-      : `<span class="food-price is-missing">${esc(meal.priceNote || 'Add price')}</span>`;
+      : meal.priceNote ? `<span class="food-price is-missing">${esc(meal.priceNote)}</span>`
+      : showMissing ? '<span class="food-price is-missing">Add price</span>' : '';
     return `<li><span class="food-name">${esc(meal.name)}</span>${price}</li>`;
   }
 
-  function card({ place, meals }) {
-    const shown = [...meals].sort((a, b) => Number(b.price !== null) - Number(a.price !== null)).slice(0, 3);
+  // enterIndex is set only on the first render, so cards fade in once after the loading skeletons, not on every filter.
+  function card({ place, meals }, enterIndex = null) {
+    // Meals before snacks and drinks, and priced items first, so the card leads with real meals.
+    const shown = [...meals].sort((a, b) => Number(isMealItem(b)) - Number(isMealItem(a)) || Number(b.price !== null) - Number(a.price !== null)).slice(0, 3);
     const more = meals.length - shown.length;
     const photoMeal = meals.find(meal => meal.image) || place.meals.find(meal => meal.image);
     const { photo, icon } = mealVisual(photoMeal || { name: place.category, tags: place.tags }, place);
     const from = cheapest(meals);
     const where = place.walkMinutes !== null ? `${place.walkMinutes} min walk` : place.area;
+    // When no shown item has a price, say so once instead of repeating "Add price" on every row.
+    const noPrices = shown.every(meal => meal.price === null && !meal.priceNote);
+    const notes = [more > 0 ? `+ ${more} more on the menu` : '', noPrices ? 'No prices yet. Open the place to add one.' : ''].filter(Boolean);
     const foods = shown.length
-      ? `<ul class="spot-foods">${shown.map(foodRow).join('')}</ul>${more > 0 ? `<p class="spot-more">+ ${more} more on the menu</p>` : ''}`
+      ? `<ul class="spot-foods">${shown.map(meal => foodRow(meal, !noPrices)).join('')}</ul>${notes.length ? `<p class="spot-more">${notes.join(' · ')}</p>` : ''}`
       : `<p class="spot-hours">${esc(place.hours || 'Menu coming soon')}</p>`;
-    return `<article class="meal-card spot-card${photo ? '' : ' is-compact'}">
+    const enter = enterIndex === null ? '' : ` style="--i: ${Math.min(enterIndex, 8)}"`;
+    return `<article class="meal-card spot-card${photo ? '' : ' is-compact'}${enterIndex === null ? '' : ' is-entering'}"${enter}>
       <a class="meal-link" href="${placeUrl(place.slug)}">
         ${photo || ''}
         <div class="meal-body">
@@ -139,7 +147,9 @@ function start() {
 
   function renderMeals() {
     const cards = visiblePlaces();
-    grid.innerHTML = cards.map(card).join('');
+    const firstRender = !state.rendered;
+    state.rendered = true;
+    grid.innerHTML = cards.map((item, index) => card(item, firstRender ? index : null)).join('');
     els.empty.hidden = cards.length > 0;
     renderGoalsBanner();
     const filtered = state.query || state.filters.size || (state.goalsOn && state.goals?.active);
@@ -329,8 +339,8 @@ function start() {
     const marker = state.pins.get(slug);
     if (!marker) return;
     for (const item of els.list.querySelectorAll('.place-item')) item.classList.toggle('is-active', item.dataset.slug === slug);
-    if (window.matchMedia('(max-width: 900px)').matches) els.map.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    state.map.flyTo(marker.getLatLng(), 18, { duration: 0.6 });
+    if (window.matchMedia('(max-width: 900px)').matches) els.map.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
+    flyTo(marker.getLatLng(), 18);
     marker.openPopup();
   }
 
@@ -347,14 +357,50 @@ function start() {
     render();
   }
 
+  // Map moves glide, unless the visitor asked for less motion.
+  function flyTo(latLng, zoom) {
+    if (reduceMotion()) state.map.setView(latLng, zoom, { animate: false });
+    else state.map.flyTo(latLng, zoom, { duration: 0.6 });
+  }
+
+  function clearSearchAndFilters() {
+    state.query = '';
+    els.query.value = '';
+    state.filters.clear();
+    for (const chip of els.chips) chip.setAttribute('aria-pressed', 'false');
+    saveToUrl();
+    render();
+  }
+
   // ---------- Events ----------
+
+  // "/" jumps to the search box from anywhere on the page; Escape clears it.
+  document.addEventListener('keydown', event => {
+    if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+    const target = event.target;
+    if (target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+    event.preventDefault();
+    els.query.focus();
+    els.query.select();
+  });
+  els.query.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !els.query.value) return;
+    event.preventDefault();
+    els.query.value = '';
+    state.query = '';
+    saveToUrl();
+    render();
+  });
+  els.empty.addEventListener('click', event => {
+    if (event.target.closest('#clear-filters')) clearSearchAndFilters();
+  });
 
   els.form.addEventListener('submit', event => {
     event.preventDefault();
     state.query = els.query.value.trim();
     saveToUrl();
     render();
-    els.resultsHeading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    els.resultsHeading.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
   });
   els.query.addEventListener('input', () => {
     state.query = els.query.value.trim();
@@ -395,7 +441,7 @@ function start() {
     if (event.target.id !== 'use-campus') return;
     setOrigin(state.campus, false);
     state.youMarker?.remove();
-    state.map?.flyTo([state.campus.lat, state.campus.lng], 16);
+    if (state.map) flyTo([state.campus.lat, state.campus.lng], 16);
     if (state.map) loadNearby(state.campus);
   });
   els.locate.addEventListener('click', () => {
@@ -417,7 +463,7 @@ function start() {
       if (!state.map) return;
       state.youMarker?.remove();
       state.youMarker = L.marker([you.lat, you.lng], { icon: youIcon(), keyboard: false, zIndexOffset: 500 }).bindTooltip('You are here').addTo(state.map);
-      state.map.flyTo([you.lat, you.lng], 16);
+      flyTo([you.lat, you.lng], 16);
       loadNearby(you);
     }, error => {
       els.locate.disabled = false;

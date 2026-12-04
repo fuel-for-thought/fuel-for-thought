@@ -2,12 +2,25 @@
 
 ## Where the starting data comes from
 
-`api/_lib/places-data.js` lists 19 real places, checked December 2026:
+`api/_lib/places-data.js` lists 34 real places, and `api/_lib/menus.js` holds their full menus: 694 menu items, checked December 2026.
 
-- 16 on campus (Paradise Palms Café, Campus Center, Hemenway Hall, the two dining halls, Food Truck Row and the Shidler coffee counter). Names, hours and menus come from UH Mānoa Food and Dining Services: https://manoa.hawaii.edu/food/places-to-eat/
-- 3 in Mōʻiliʻili: Down to Earth (2525 S King St), Yama’s Fish Market (2332 Young St) and Waiola Shave Ice (2135 Waiola St).
+- 19 on campus: Paradise Palms Café (L&L, Holoholo Grill, Panda Express, Lasoon, Dunkin’), Campus Center (Food Court, Quick Bites, Subway, Taco Bell, Starbucks, Jamba, Ding Tea), Ba-Le in Hemenway Hall, Gateway Café and its Starbucks, Hale Aloha Café, The Market at Hale Noelani, Food Truck Row (one menu item per truck) and The Bean Counter at Shidler. Names, hours and menus come from UH Mānoa Food and Dining Services and each vendor's page: https://manoa.hawaii.edu/food/places-to-eat/
+- 10 in Mōʻiliʻili: Down to Earth, Yama’s Fish Market, Waiola Shave Ice, Peace Café, Fukuya Deli, Dagon, Honolulu Coffee Bakery on King, Hōʻiliʻili Market by Farm Link, Sachi Sweets and Kahai Kitchen.
+- 3 in lower Mānoa by Mānoa Marketplace: Andy’s Sandwiches, Off the Hook Poke Market and Bangkok Chef Mānoa.
+- 2 on Kapahulu Avenue: Leonard’s Bakery and ʻOno Seafood.
 
-A meal only has a price when a source lists one, and the source and date are stored with it. Most campus menus don't publish prices, so those meals show **Add price** until a student reports one.
+Each place's `source` is where its details came from. A meal only has a price when a source lists one (a menu, an online ordering page, the dining office's door prices, or a news or food-blog article), and the source and date are stored with it. 249 items have a sourced price. UH doesn't publish prices for most campus menus, so those items show no price until a student reports one.
+
+What the menus cover:
+
+- Campus vendors and every food truck: the full item list from each vendor's UH page.
+- Chain counters on campus (Starbucks, Subway, Taco Bell, Jamba, Dunkin’, Ding Tea): UH only says what kind of food they serve, so these list each chain's regular items. A campus counter may not carry all of them.
+- The dining halls, Campus Center Food Court, Quick Bites and The Market change their food daily, so they list the categories UH gives instead of a fixed menu.
+- Off-campus places: everything their own menu or ordering page lists, except catering trays and party sizes.
+
+Sides, drinks, desserts and add-ons are tagged **Snack or drink**. They stay on the menu, but a place's "from" price, the Under $10 filter and sorting by price only count meals (`public/prices.js`). A place that only sells snacks or drinks shows its cheapest item.
+
+Kōkua Market and the King Street Sweet Home Café are left out because they have closed.
 
 Hours and food truck days change every semester. Update them in the database, or in `places-data.js` before a new seed.
 
@@ -37,7 +50,7 @@ FROM restaurants WHERE slug = 'place-slug';
 
 Then run the `DELETE FROM app_meta …` line above so the new place gets looked up.
 
-**In code:** add the place to `RESTAURANTS` in `places-data.js`, bump `SEED_VERSION`, and deploy. The seed only inserts rows that don't exist yet (matched by `slug`, and meals by name), so edits and deletions the team made in the database stay.
+**In code:** add the place to `RESTAURANTS` in `places-data.js`, bump `SEED_VERSION`, and deploy. The seed inserts rows that don't exist yet (matched by `slug`, and meals by name). For rows that already exist it only fills blanks: a missing description, hours or source, and a meal's price when the row has no price or price note. Anything the team or students entered stays. A meal or place deleted in the database comes back on the next bump, so rename its slug or name in `places-data.js` too if it should stay gone.
 
 Meal photos live in `public/images/meals/<name>.jpg`; set a meal's `image` to `<name>`. Photos show the kind of dish, not the exact item. The three photos come from the team's front-page mockup.
 
