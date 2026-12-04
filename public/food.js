@@ -106,9 +106,10 @@ function start() {
     }).sort(SORTS[state.sort] || SORTS.recommended);
   }
 
-  function foodRow(meal) {
+  function foodRow(meal, showMissing = true) {
     const price = meal.price !== null ? `<span class="food-price">${money(meal.price)}</span>`
-      : `<span class="food-price is-missing">${esc(meal.priceNote || 'Add price')}</span>`;
+      : meal.priceNote ? `<span class="food-price is-missing">${esc(meal.priceNote)}</span>`
+      : showMissing ? '<span class="food-price is-missing">Add price</span>' : '';
     return `<li><span class="food-name">${esc(meal.name)}</span>${price}</li>`;
   }
 
@@ -119,8 +120,11 @@ function start() {
     const { photo, icon } = mealVisual(photoMeal || { name: place.category, tags: place.tags }, place);
     const from = cheapest(meals);
     const where = place.walkMinutes !== null ? `${place.walkMinutes} min walk` : place.area;
+    // When no shown item has a price, say so once instead of repeating "Add price" on every row.
+    const noPrices = shown.every(meal => meal.price === null && !meal.priceNote);
+    const notes = [more > 0 ? `+ ${more} more on the menu` : '', noPrices ? 'No prices yet. Open the place to add one.' : ''].filter(Boolean);
     const foods = shown.length
-      ? `<ul class="spot-foods">${shown.map(foodRow).join('')}</ul>${more > 0 ? `<p class="spot-more">+ ${more} more on the menu</p>` : ''}`
+      ? `<ul class="spot-foods">${shown.map(meal => foodRow(meal, !noPrices)).join('')}</ul>${notes.length ? `<p class="spot-more">${notes.join(' · ')}</p>` : ''}`
       : `<p class="spot-hours">${esc(place.hours || 'Menu coming soon')}</p>`;
     return `<article class="meal-card spot-card${photo ? '' : ' is-compact'}">
       <a class="meal-link" href="${placeUrl(place.slug)}">

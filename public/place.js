@@ -70,7 +70,7 @@ async function start() {
     const stats = [
       ['Meals from', from],
       [`Walk from ${origin.name}`, place.walkMinutes !== null ? `${place.walkMinutes} min` : 'Not mapped yet'],
-      ['Distance', place.distanceM !== null ? formatMiles(place.distanceM) : place.area],
+      ['Distance', place.distanceM !== null ? formatMiles(place.distanceM) : place.area === 'On campus' ? 'On campus' : 'Not mapped yet'],
       place.area === 'On campus' ? ['Meal plan', place.mealPlan ? 'Accepted' : 'Not accepted'] : ['Area', place.area],
     ];
     const empty = new Set(['Not reported', 'Not mapped yet']);
