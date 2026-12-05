@@ -3,6 +3,8 @@ import { AREA_BBOX, ORIGIN, RESTAURANTS, SEED_VERSION } from './places-data.js';
 import { locateQuery, matchLocation, overpass } from './osm.js';
 import { hasPoint, withWalkTimes } from '../../public/geo.js';
 import { fromPrice } from '../../public/prices.js';
+import { nutritionFor } from './nutrition.js';
+import { photoFor } from './dish-photos.js';
 
 // How long to wait before asking OpenStreetMap again about places it couldn't find, and how often to try.
 const RETRY_MINUTES = 30;
@@ -27,8 +29,15 @@ async function findInOsm(places) {
 
 const fallbackOrigin = () => ({ name: ORIGIN.name, ...ORIGIN.fallback, approximate: true });
 
+// Nutrition and a dish photo come from static data keyed by place and item name (nutrition.js,
+// dish-photos.js), so they work with or without the database and need no migration.
+const withExtras = place => ({
+  ...place,
+  meals: place.meals.map(meal => ({ ...meal, nutrition: nutritionFor(place.slug, meal.name), photo: photoFor(meal) })),
+});
+
 function finish(restaurants, origin) {
-  return withWalkTimes(restaurants, origin).map(place => {
+  return withWalkTimes(restaurants.map(withExtras), origin).map(place => {
     return { ...place, fromPrice: fromPrice(place.meals) };
   });
 }

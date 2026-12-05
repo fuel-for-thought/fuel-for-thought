@@ -1,9 +1,9 @@
 // Find food page (also the home page): search, filters, sorting, meal cards and the map.
 import { distanceMeters, hasPoint, WALKABLE_MINUTES, withWalkTimes } from './geo.js';
-import { goalFilters } from './goal-filters.js';
+import { byNutritionGoal, fitsNutrition, goalFilters } from './goal-filters.js';
 import { icons } from './icons.js';
 import { fromPrice, isMealItem } from './prices.js';
-import { L, createMap, esc, getJson, mealVisual, money, originIcon, pinIcon, placeUrl, reduceMotion, safeUrl, shortWhere, youIcon } from './food-common.js';
+import { L, createMap, esc, getJson, mealVisual, money, nutritionShort, originIcon, pinIcon, placeUrl, reduceMotion, safeUrl, shortWhere, youIcon } from './food-common.js';
 
 const grid = document.querySelector('#meal-grid');
 if (grid) start();
@@ -59,19 +59,37 @@ function start() {
     under10: ({ meal }) => meal.price !== null && meal.price < 10 && isMealItem(meal),
     walk: ({ place }) => place.walkMinutes !== null && place.walkMinutes <= WALKABLE_MINUTES,
     vegetarian: ({ meal, place }) => meal.tags.includes('Vegetarian') || place.tags.includes('Vegetarian'),
-    protein: ({ meal }) => meal.tags.includes('High protein'),
+    // 25 g of protein or more when the nutrition is known, otherwise the menu's High protein tag.
+    protein: ({ meal }) => (meal.nutrition ? meal.nutrition.protein >= 25 : meal.tags.includes('High protein')),
+    lowcal: ({ meal }) => Boolean(meal.nutrition) && meal.nutrition.calories <= 600 && isMealItem(meal),
   };
   const LAST = 1e9;
-  const MEAL_FILTERS = ['under10', 'vegetarian', 'protein'];
+  const MEAL_FILTERS = ['under10', 'vegetarian', 'protein', 'lowcal'];
   const cheapest = meals => fromPrice(meals) ?? LAST;
   const walk = card => card.place.walkMinutes ?? LAST;
   const byName = (a, b) => a.place.name.localeCompare(b.place.name);
-  const hasPhoto = card => Number(card.place.meals.some(meal => meal.image));
+  const hasPhoto = card => Number(card.meals.some(meal => meal.photo || meal.image));
+  const activeGoals = () => (state.goalsOn && state.goals?.active ? state.goals : null);
+  // The meal on a card that best fits the student's nutrition goal (or the first meal, without one).
+  const bestMeal = card => [...card.meals].filter(meal => meal.nutrition && isMealItem(meal)).sort(byNutritionGoal(activeGoals()))[0] ?? null;
+  const mostProtein = card => Math.max(-1, ...card.meals.filter(meal => meal.nutrition && isMealItem(meal)).map(meal => meal.nutrition.protein));
+  const fewestCalories = card => Math.min(LAST, ...card.meals.filter(meal => meal.nutrition && isMealItem(meal)).map(meal => meal.nutrition.calories));
   const SORTS = {
-    // Places with a photo first, then known prices, then any menu, then the shortest walk.
-    recommended: (a, b) => hasPhoto(b) - hasPhoto(a)
-      || Number(cheapest(b.meals) < LAST) - Number(cheapest(a.meals) < LAST)
-      || Number(b.meals.length > 0) - Number(a.meals.length > 0) || walk(a) - walk(b) || byName(a, b),
+    // With a nutrition goal on, places whose best meal fits it best come first. Otherwise: places with
+    // a photo, then known prices, then any menu, then the shortest walk.
+    recommended: (a, b) => {
+      const goals = activeGoals();
+      if (goals?.nutrition) {
+        const [x, y] = [bestMeal(a), bestMeal(b)];
+        if (x && y) return byNutritionGoal(goals)(x, y) || walk(a) - walk(b);
+        if (x || y) return Number(!x) - Number(!y);
+      }
+      return hasPhoto(b) - hasPhoto(a)
+        || Number(cheapest(b.meals) < LAST) - Number(cheapest(a.meals) < LAST)
+        || Number(b.meals.length > 0) - Number(a.meals.length > 0) || walk(a) - walk(b) || byName(a, b);
+    },
+    protein: (a, b) => mostProtein(b) - mostProtein(a) || walk(a) - walk(b) || byName(a, b),
+    calories: (a, b) => fewestCalories(a) - fewestCalories(b) || walk(a) - walk(b) || byName(a, b),
     price: (a, b) => cheapest(a.meals) - cheapest(b.meals) || walk(a) - walk(b) || byName(a, b),
     walk: (a, b) => walk(a) - walk(b) || cheapest(a.meals) - cheapest(b.meals) || byName(a, b),
     name: byName,
@@ -85,14 +103,14 @@ function start() {
     if (!goals) return true;
     if (goals.perMeal !== null && meal.price !== null && meal.price > goals.perMeal) return false;
     if (goals.vegetarian && !(meal.tags.includes('Vegetarian') || place.tags.includes('Vegetarian'))) return false;
-    if (goals.protein && !meal.tags.includes('High protein')) return false;
+    if (!fitsNutrition(goals, meal.nutrition)) return false;
     return true;
   }
 
   function visiblePlaces() {
     const mealFilters = [...state.filters].filter(key => MEAL_FILTERS.includes(key));
     const goals = state.goalsOn && state.goals?.active ? state.goals : null;
-    const goalNeedsMeal = goals && (goals.vegetarian || goals.protein);
+    const goalNeedsMeal = goals && (goals.vegetarian || goals.nutrition || goals.mealCalories !== null);
     return state.places.flatMap(place => {
       if (state.filters.has('walk') && !FILTERS.walk({ place })) return [];
       if (goals?.maxWalk && place.walkMinutes !== null && place.walkMinutes > goals.maxWalk) return [];
@@ -111,15 +129,22 @@ function start() {
     const price = meal.price !== null ? `<span class="food-price">${money(meal.price)}</span>`
       : meal.priceNote ? `<span class="food-price is-missing">${esc(meal.priceNote)}</span>`
       : showMissing ? '<span class="food-price is-missing">Add price</span>' : '';
-    return `<li><span class="food-name">${esc(meal.name)}</span>${price}</li>`;
+    const facts = meal.nutrition ? `<span class="food-nutrition">${esc(nutritionShort(meal.nutrition))}${meal.nutrition.basis === 'estimate' ? ' <abbr title="Estimated for a typical serving">est.</abbr>' : ''}</span>` : '';
+    return `<li><span class="food-text"><span class="food-name">${esc(meal.name)}</span>${facts}</span>${price}</li>`;
   }
 
   // enterIndex is set only on the first render, so cards fade in once after the loading skeletons, not on every filter.
   function card({ place, meals }, enterIndex = null) {
-    // Meals before snacks and drinks, and priced items first, so the card leads with real meals.
-    const shown = [...meals].sort((a, b) => Number(isMealItem(b)) - Number(isMealItem(a)) || Number(b.price !== null) - Number(a.price !== null)).slice(0, 3);
+    // Meals before snacks and drinks. With a nutrition goal (or the protein and calorie sorts) the best
+    // fits come first; otherwise priced items first, so the card leads with real meals.
+    const goals = activeGoals();
+    const nutritionOrder = goals?.nutrition ? byNutritionGoal(goals)
+      : state.sort === 'protein' || state.filters.has('protein') ? byNutritionGoal({ nutrition: 'High protein' })
+      : state.sort === 'calories' ? byNutritionGoal({ nutrition: 'Low calorie' }) : null;
+    const shown = [...meals].sort((a, b) => Number(isMealItem(b)) - Number(isMealItem(a))
+      || (nutritionOrder ? nutritionOrder(a, b) : 0) || Number(b.price !== null) - Number(a.price !== null)).slice(0, 3);
     const more = meals.length - shown.length;
-    const photoMeal = meals.find(meal => meal.image) || place.meals.find(meal => meal.image);
+    const photoMeal = shown.find(meal => meal.photo || meal.image) || meals.find(meal => meal.photo || meal.image);
     const { photo, icon } = mealVisual(photoMeal || { name: place.category, tags: place.tags }, place);
     const from = cheapest(meals);
     const where = place.walkMinutes !== null ? `${place.walkMinutes} min walk` : place.area;

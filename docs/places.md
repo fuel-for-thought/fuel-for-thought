@@ -24,6 +24,23 @@ Kōkua Market and the King Street Sweet Home Café are left out because they hav
 
 Hours and food truck days change every semester. Update them in the database, or in `places-data.js` before a new seed.
 
+## Nutrition
+
+`api/_lib/nutrition.js` has calories, protein, carbs and fat for every menu item, for one regular serving.
+
+- **Official** numbers are copied from the restaurant's own published nutrition, with the link, and the place page says "Official". Right now that's the L&L Hawaiian Barbecue plates, musubi and saimin whose published item matches ours.
+- Everything else is an **estimate** for a typical serving (marked "est." on Find food and "Estimate" on the place page), worked out from standard recipes and portions. The file's header lists the serving sizes it assumes.
+- Items that depend on what someone picks (all you care to eat, salad bar, local produce) have no numbers.
+- To swap an estimate for official numbers, move the item from `ESTIMATES` to `OFFICIAL` with its source and link. The Panda Express, Taco Bell, Subway, Starbucks, Dunkin' and Jamba items are the next ones to do; their nutrition pages didn't load for an automated check.
+
+`npm test` checks that every menu item has an entry and that each item's calories match its protein, carbs and fat within 20%.
+
+How goals use it (`public/goal-filters.js`): **High protein** is 25 g or more a meal, **Low calorie** 600 or less, **Balanced** 400 to 850 calories with 20 g+ protein and under 40% of calories from fat, **Bulking** 800+ calories with 35 g+ protein. A daily calorie target becomes a per-meal limit of a third of it. Find food keeps only the meals that fit, puts the best fits first, and adds **Most protein** and **Fewest calories** sorts and an **Under 600 cal** filter. Items without nutrition stay in but rank last.
+
+## Photos
+
+Most items show a photo of their kind of dish (`api/_lib/dish-photos.js`): about 90 freely licensed photos from Wikimedia Commons, matched to items by name. They load from Wikimedia, show the kind of dish rather than the exact item, and are credited on each place page and at `/photo-credits`. Restaurants' own product photos are never used, since they're copyrighted. Drinks and simple sides without a good match keep the icon tile.
+
 ## How places get on the map
 
 There are no hand-typed coordinates. Each place has a `locate` hint: a name, a building, or a street address. The first time the API loads places, it sends one request to the free Overpass API (OpenStreetMap) for the area around campus, matches every hint, and saves `lat`, `lng` and `osm_ref` on the restaurant row.

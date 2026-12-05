@@ -17,9 +17,11 @@ test('goals turn into filters Find food can check, and name the ones it cannot',
   assert.equal(filters.perMeal, 5);
   assert.equal(filters.vegetarian, true);
   assert.equal(filters.protein, true);
+  assert.equal(filters.nutrition, 'High protein');
+  assert.equal(filters.mealCalories, 670, 'a third of 2,000, rounded to 10');
   assert.equal(filters.maxWalk, 15);
-  assert.deepEqual(filters.used, ['$5.00 or less a meal', 'vegetarian', 'high protein', '15 min walk or less']);
-  assert.deepEqual(filters.unchecked, ['vegan', 'halal', 'calories']);
+  assert.deepEqual(filters.used, ['$5.00 or less a meal', 'vegetarian', 'high protein (25 g or more)', 'about 670 calories or less a meal', '15 min walk or less']);
+  assert.deepEqual(filters.unchecked, ['vegan', 'halal']);
   assert.equal(goalFilters({ trip: 15, travel: ['Walk', 'Bus'] }).maxWalk, null, 'a bus rider can go farther');
   assert.equal(goalFilters({ budget: null, diet: [], travel: [] }).active, false);
   assert.equal(goalFilters(null), null);

@@ -30,17 +30,32 @@ export async function getJson(url) {
   return data;
 }
 
-// Photos only exist for a few kinds of dish. Everything else gets a tinted tile with an icon.
+// Most items have a photo of their kind of dish (from /api/restaurants: the team's own photos or a
+// freely licensed Wikimedia Commons photo). Everything else gets a tinted tile with an icon.
+// A photo that fails to load is removed, so the card falls back to its text.
 const TONES = ['sage', 'sand', 'coral', 'sky'];
 const tone = text => TONES[[...String(text)].reduce((sum, character) => sum + character.codePointAt(0), 0) % TONES.length];
 
+export const photoCredit = photo => (photo?.credit ? `Photo: ${photo.credit.author}, ${photo.credit.license}, via Wikimedia Commons` : '');
+
 export function mealVisual(meal, place) {
-  if (meal.image) return { photo: `<div class="meal-photo"><img src="/images/meals/${esc(meal.image)}.jpg" alt="" loading="lazy" width="452" height="302"></div>` };
+  const src = meal.photo?.src || (meal.image ? `/images/meals/${meal.image}.jpg` : null);
+  if (src && safePhoto(src)) {
+    const credit = photoCredit(meal.photo);
+    return { photo: `<div class="meal-photo"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" width="452" height="302"${credit ? ` title="${esc(credit)}"` : ''} referrerpolicy="no-referrer" onerror="this.parentElement.remove()"></div>` };
+  }
   const tags = [...(meal.tags || []), ...(place.tags || [])];
   const icon = tags.includes('Coffee and tea') ? icons.cup
     : tags.some(tag => ['Poke', 'Plate lunch', 'All you can eat'].includes(tag)) ? icons.bowl : icons.utensils;
   return { icon: `<span class="meal-icon" data-tone="${tone(place.name + meal.name)}">${icon}</span>` };
 }
+
+// Only our own images and Wikimedia Commons, never a URL from anywhere else.
+const safePhoto = src => src.startsWith('/images/') || src.startsWith('https://commons.wikimedia.org/');
+
+// "520 cal · 32 g protein", the short form used on cards and menus.
+export const nutritionShort = n => (n ? `${n.calories.toLocaleString('en-US')} cal · ${n.protein} g protein` : '');
+export const nutritionLong = n => (n ? `${n.calories.toLocaleString('en-US')} cal · ${n.protein} g protein · ${n.carbs} g carbs · ${n.fat} g fat` : '');
 
 // "Paradise Palms Café" for campus spots, the neighborhood for everything else.
 export const shortWhere = place => (place.area === 'On campus' && place.locationName ? place.locationName.split(',')[0] : place.area);

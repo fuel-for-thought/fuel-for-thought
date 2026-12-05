@@ -576,3 +576,39 @@ dd { margin: 0 0 10px; }
   }
 }
 @keyframes fade-in { from { opacity: 0; } }
+
+/* ---------- Nutrition and dish photos ---------- */
+.food-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.food-nutrition { color: var(--muted); font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.food-nutrition abbr { text-decoration: none; font-weight: 500; }
+.menu-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.menu-sort select { min-height: 40px; padding: 0 44px 0 14px; border-width: 1.5px; font-size: .95rem; background-position: right 12px center; background-size: 16px; }
+.menu-item { display: flex; align-items: center; gap: 12px; }
+.menu-thumb { flex: none; width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: #ebe4d6; outline: 1px solid var(--image-outline); outline-offset: -1px; }
+.menu-table .nutrition-cell { text-align: left; font-variant-numeric: tabular-nums; }
+.nutrition-cell strong { display: block; color: var(--forest-ink); font-size: .92rem; white-space: nowrap; }
+.nutrition-more { display: block; color: var(--muted); font-size: .8rem; }
+.nutrition-source { margin-top: 2px; }
+.photo-credits { margin-top: 12px; color: var(--muted); font-size: .8rem; }
+.photo-credits summary { cursor: pointer; font-weight: 600; }
+.photo-credits ul, .credit-list { padding-left: 18px; }
+.photo-credits a, .credit-list a { color: inherit; }
+.credit-list li { margin: 4px 0; }
+@media (max-width: 640px) {
+  .menu-thumb { width: 44px; height: 44px; border-radius: 8px; }
+  .nutrition-cell strong { white-space: normal; }
+  .menu-table .nutrition-cell { min-width: 120px; }
+}
+/* Phones: each menu row stacks, with the item on top and nutrition beside the price below it. */
+@media (max-width: 640px) {
+  .live-menu thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .live-menu tbody tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .live-menu tbody tr[hidden] { display: none; }
+  .live-menu tbody th { grid-column: 1 / -1; }
+  .live-menu th, .live-menu td { border-bottom: 0; padding: 4px 0; }
+  .live-menu .report-cell { grid-column: 1 / -1; text-align: left; }
+  .live-menu .report-cell:empty { display: none; }
+  .menu-table.live-menu .nutrition-cell { min-width: 0; }
+  .nutrition-cell strong { white-space: nowrap; }
+  .menu-sort, .menu-sort select { width: 100%; }
+}

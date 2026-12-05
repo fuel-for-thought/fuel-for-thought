@@ -2,6 +2,7 @@ import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { goals, pokeDetails } from './milestone-pages.mjs';
 import { foodPage, placePage } from './food-pages.mjs';
 import { icons } from './public/icons.js';
+import { DISH_PHOTOS } from './api/_lib/dish-photos.js';
 
 const posts = [
   ['KE', 'kalani_eats', '2 hours ago', 'Mānoa Poke Stop', 5, 'Ask for the ¼ lb with no rice and add a side of edamame. $19 and around 49 g of protein, an 8-minute walk from Hamilton.', ['High protein', 'Budget'], 24],
@@ -43,11 +44,21 @@ const community = `<div class="columns"><section aria-label="Community posts">
   <section class="panel"><h2>Posting guidelines</h2><p>Share what you paid, what you ordered and how you got there. Keep it kind. Moderators remove posts that target people or businesses.</p></section>
 </aside></div>`;
 
+// /photo-credits: every Wikimedia Commons photo the menus use, with its author and license.
+const escapeHtml = text => String(text).replace(/[&<>"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character]);
+const photoCredits = `<div class="wrap content"><p>Menu photos show the kind of dish, not a place's exact item. They're freely licensed photos from Wikimedia Commons, used under the licenses below. Thank you to the photographers.</p>
+<ul class="credit-list">${Object.entries(DISH_PHOTOS).sort(([a], [b]) => a.localeCompare(b)).map(([dish, photo]) => {
+  const url = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(photo.file.replace(/ /g, '_'));
+  return `<li><strong>${escapeHtml(dish.replace(/-/g, ' '))}</strong>: <a href="${url}" target="_blank" rel="noopener">${escapeHtml(photo.file)}</a> by ${escapeHtml(photo.author)}, ${escapeHtml(photo.license)}</li>`;
+}).join('\n')}</ul>
+<p class="fine">The plate lunch, poke bowl and tofu bowl photos are the team's own.</p></div>`;
+
 const pages = [
   ['', 'Find food near Mānoa', '', foodPage],
   ['community', 'Community', 'Food finds from other UH students. Sign in to share a food find.', community],
   ['find-food', 'Find food', '', foodPage],
   ['place', 'Place', '', placePage],
+  ['photo-credits', 'Photo credits', 'Where the menu photos come from.', photoCredits],
   ['my-goals', 'My goals', 'Tell us your budget, how you want to eat, and how you get around.', goals],
   ['my-profile', 'My profile', '', `
   <p id="profile-status" role="status">Loading your account…</p>
