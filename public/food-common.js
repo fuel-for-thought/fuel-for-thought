@@ -4,10 +4,10 @@ import { icons } from './icons.js';
 
 export { L };
 
-// Free map tiles from CARTO, drawn from OpenStreetMap data. To switch to OpenStreetMap's own tiles, use
-// 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' and drop `subdomains`.
-const TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-const TILE_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+// Map tiles come through /api/tiles: Geoapify's "osm-bright" style when GEOAPIFY_API_KEY is set on the
+// server, otherwise OpenStreetMap's own tiles. {r} asks for sharper tiles on high-density screens.
+const TILES = '/api/tiles?z={z}&x={x}&y={y}&r={r}';
+const TILE_CREDIT = 'Powered by <a href="https://www.geoapify.com/">Geoapify</a> | &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ESCAPES[character]);
@@ -49,7 +49,7 @@ export function createMap(element, center, zoom = 16) {
   const still = reduceMotion();
   const map = L.map(element, { scrollWheelZoom: false, zoomControl: true, zoomAnimation: !still, fadeAnimation: !still, markerZoomAnimation: !still })
     .setView([center.lat, center.lng], zoom);
-  L.tileLayer(TILES, { attribution: TILE_CREDIT, subdomains: 'abcd', maxZoom: 20 }).addTo(map);
+  L.tileLayer(TILES, { attribution: TILE_CREDIT, maxZoom: 20 }).addTo(map);
   // Scrolling the page shouldn't zoom the map until someone clicks into it.
   map.once('focus click', () => map.scrollWheelZoom.enable());
   return map;

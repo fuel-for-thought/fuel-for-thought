@@ -88,3 +88,41 @@ test('/api/nearby uses Geoapify when its key is set and falls back to OpenStreet
   assert.equal(result.body.source, 'openstreetmap');
   assert.equal(result.body.places[0].name, 'Backup Cafe');
 });
+
+test('/api/tiles checks the tile, proxies Geoapify with the key, and falls back to OpenStreetMap', async t => {
+  const { default: tiles, readTileParams } = await import('../api/tiles.js');
+  const tileUrl = query => new URL('http://localhost/api/tiles?' + query);
+  assert.deepEqual(readTileParams(tileUrl('z=16&x=64544&y=28880&r=@2x')), { z: 16, x: 64544, y: 28880, retina: true });
+  assert.equal(readTileParams(tileUrl('z=2&x=4&y=0')), null);
+  assert.equal(readTileParams(tileUrl('z=21&x=0&y=0')), null);
+  assert.equal(readTileParams(tileUrl('z=1&x=a&y=0')), null);
+
+  const run = async query => {
+    const headers = {}; let status; let body;
+    await tiles({ method: 'GET', url: '/api/tiles?' + query }, { set statusCode(code) { status = code; }, setHeader(name, value) { headers[name] = value; }, end(data) { body = data; } });
+    return { status, headers, body };
+  };
+  const saved = { ...process.env };
+  t.after(() => { process.env = saved; });
+
+  delete process.env.GEOAPIFY_API_KEY;
+  let result = await run('z=3&x=1&y=2');
+  assert.equal(result.status, 302);
+  assert.equal(result.headers.Location, 'https://tile.openstreetmap.org/3/1/2.png');
+
+  process.env.GEOAPIFY_API_KEY = 'test-key';
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async url => { calls.push(String(url)); return new Response(new Uint8Array([137, 80]), { headers: { 'content-type': 'image/png' } }); });
+  result = await run('z=3&x=1&y=2&r=@2x');
+  assert.equal(calls[0], 'https://maps.geoapify.com/v1/tile/osm-bright/3/1/2@2x.png?apiKey=test-key');
+  assert.equal(result.status, 200);
+  assert.equal(result.headers['Content-Type'], 'image/png');
+  assert.match(result.headers['Cache-Control'], /s-maxage=2592000/);
+  assert.equal(result.body.length, 2);
+
+  t.mock.restoreAll();
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 401 }));
+  result = await run('z=3&x=1&y=2');
+  assert.equal(result.status, 302);
+});
