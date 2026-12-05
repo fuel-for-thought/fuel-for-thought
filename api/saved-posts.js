@@ -12,6 +12,8 @@ export default handle(async (request, response) => {
   }
 
   if (saved) {
+    const { rowCount } = await db().query(`SELECT 1 FROM posts WHERE id = $1 AND status = 'approved'`, [postId]);
+    if (!rowCount) throw httpError(404, 'This post is no longer available.');
     try {
       await db().query(
         'INSERT INTO saved_posts (user_id, post_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',

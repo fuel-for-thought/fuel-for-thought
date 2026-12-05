@@ -33,6 +33,18 @@ The database tests run only when `TEST_DATABASE_URL` points at a throwaway Postg
 
 See [docs/places.md](docs/places.md) for data sources, adding places, the API routes and credits.
 
+## Community moderation
+
+New Community posts are checked before other students see them. Claude approves posts that clearly follow the posting guidelines; anything it is unsure about waits for a moderator at `/moderation`. Claude never rejects a post: only a moderator can. Authors see their own waiting or rejected posts, with the moderator's note. Price reports are not moderated.
+
+Set these in Vercel (Project → Settings → Environment Variables), then redeploy:
+
+- `MODERATOR_EMAILS`: comma-separated UH emails that can approve and reject posts, e.g. `you@hawaii.edu,teammate@hawaii.edu`. Moderators see a **Review posts** link on Community.
+- `ANTHROPIC_API_KEY`: turns on Claude review. Without it, every new post waits for a moderator.
+- `ANTHROPIC_MODEL` (optional): defaults to `claude-haiku-5-5`.
+
+Posts made before moderation existed stay published.
+
 ## Deploy
 
 Import this repository in Vercel and deploy the main branch. The checked-in Vercel configuration runs the build, publishes `dist`, and enables extensionless URLs. Connect a Postgres database so `DATABASE_URL` is set. Check Find food, a place page, the map and the Community page on the deployed site.

@@ -35,19 +35,24 @@ const community = `<div class="columns"><section aria-label="Community posts">
   <p id="feed-status" role="status"></p>
   <div id="posts">${posts.map(card).join('')}</div><p id="empty" hidden>No posts match your search.</p>
 </section><aside aria-label="Community resources">
+  <a class="panel moderation-link" id="moderation-link" href="/moderation" hidden></a>
   <section class="panel"><h2>Most helpful this week</h2><ol>
   <li>${link(posts[0][3], detail(0))}<small>from $8, 8 min walk</small></li>
   <li>${link(posts[2][3], detail(2))}<small>from $3, 18 min walk</small></li>
   <li>${link(posts[1][3], detail(1))}<small>from $2, 42 min walk</small></li>
   </ol></section>
-  <section class="panel"><h2>Posting guidelines</h2><p>Share what you paid, what you ordered and how you got there. Keep it kind. Moderators remove posts that target people or businesses.</p></section>
+  <section class="panel"><h2>Posting guidelines</h2><p>Share what you paid, what you ordered and how you got there. Keep it kind. Moderators remove posts that target people or businesses.</p><p>New posts are checked before other students see them. Most are approved right away; some wait for a moderator.</p></section>
 </aside></div>`;
+
+const moderation = `<p id="moderation-status" role="status">Loading posts to review…</p>
+<div id="moderation-queue" class="moderation-queue"></div>`;
 
 const pages = [
   ['', 'Find food near Mānoa', '', foodPage],
   ['community', 'Community', 'Food finds from other UH students. Sign in to share a food find.', community],
   ['find-food', 'Find food', '', foodPage],
   ['place', 'Place', '', placePage],
+  ['moderation', 'Moderation', 'Approve or reject Community posts before other students see them.', moderation],
   ['my-goals', 'My goals', 'Tell us your budget, how you want to eat, and how you get around.', goals],
   ['my-profile', 'My profile', '', `
   <p id="profile-status" role="status">Loading your account…</p>
@@ -141,7 +146,7 @@ const pages = [
 // Pages without the blue title banner build their own top section.
 const bare = new Set(['', 'find-food', 'place']);
 const maps = new Set(['', 'find-food', 'place']);
-const pageScripts = { '': '/food.js', 'find-food': '/food.js', place: '/place.js', 'my-goals': '/goals.js' };
+const pageScripts = { '': '/food.js', 'find-food': '/food.js', place: '/place.js', 'my-goals': '/goals.js', moderation: '/moderation.js' };
 const current = (href, slug) => href === '/' + slug || (href === '/find-food' && slug === '');
 
 const header = slug => `<header class="site-nav"><nav class="wrap nav-inner" aria-label="Main navigation">

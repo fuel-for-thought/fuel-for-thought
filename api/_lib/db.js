@@ -40,6 +40,12 @@ export function ensureSchema() {
       body TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    -- Moderation: posts from before this existed stay approved; new posts start pending or approved.
+    ALTER TABLE posts ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'approved';
+    ALTER TABLE posts ADD COLUMN IF NOT EXISTS review_note TEXT;
+    ALTER TABLE posts ADD COLUMN IF NOT EXISTS reviewed_by TEXT;
+    ALTER TABLE posts ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ;
+    CREATE INDEX IF NOT EXISTS posts_status_idx ON posts(status, created_at DESC);
     CREATE TABLE IF NOT EXISTS saved_posts (
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,

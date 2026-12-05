@@ -36,7 +36,7 @@ export default handle(async (request, response) => {
        FROM saved_posts
        JOIN posts ON posts.id = saved_posts.post_id
        JOIN users ON users.id = posts.author_id
-       WHERE saved_posts.user_id = $1
+       WHERE saved_posts.user_id = $1 AND posts.status = 'approved'
        ORDER BY saved_posts.saved_at DESC, posts.id DESC`,
       [user.id],
     );

@@ -576,3 +576,16 @@ dd { margin: 0 0 10px; }
   }
 }
 @keyframes fade-in { from { opacity: 0; } }
+
+/* Moderation */
+.moderation-link { display: block; color: var(--forest-ink); font-weight: 700; text-decoration: none; }
+.review-badge { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: #fff6dc; color: var(--forest-ink); font-size: .9rem; }
+.review-badge[data-status=rejected] { background: #fbe6e2; color: #7a2418; }
+.post.is-unpublished { border: 1.5px dashed #d8c48c; box-shadow: none; }
+.moderation-queue { max-width: 760px; }
+.moderation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.moderation-actions input { flex: 1 1 220px; min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--field-line); border-radius: 10px; background: #fffdf9; font: inherit; }
+.moderation-item.is-reviewed { opacity: .6; }
+@media (hover: hover) and (pointer: fine) {
+  .moderation-link:hover { text-decoration: underline; }
+}
