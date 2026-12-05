@@ -291,7 +291,9 @@ function start() {
       radius: 6, color: '#ffffff', weight: 2, fillColor: '#2c5b49', fillOpacity: 0.95,
     }).bindPopup(`<strong class="popup-title">${esc(spot.name)}</strong>${esc(spot.category)}${spot.address ? `<br>${esc(spot.address)}` : ''}${safeUrl(spot.url) ? `<br><a href="${esc(spot.url)}" target="_blank" rel="noopener">${data.source === 'yelp' ? 'View on Yelp' : 'View on OpenStreetMap'}</a>` : ''}`)));
     state.nearbyLayer.addTo(state.map);
-    credit(data.source === 'yelp' ? 'Nearby places from <a href="https://www.yelp.com">Yelp</a>' : 'Nearby places © OpenStreetMap contributors');
+    credit(data.source === 'yelp' ? 'Nearby places from <a href="https://www.yelp.com">Yelp</a>'
+      : data.source === 'geoapify' ? 'Nearby places <a href="https://www.geoapify.com/">Powered by Geoapify</a>, © OpenStreetMap contributors'
+      : 'Nearby places © OpenStreetMap contributors');
 
     els.nearbyDetails.hidden = others.length === 0;
     els.nearbySummary.textContent = `${others.length} more places nearby`;
