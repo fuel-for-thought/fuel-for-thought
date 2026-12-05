@@ -80,7 +80,19 @@ if (search) {
     const body = document.createElement('p');
     body.textContent = post.body;
     card.append(title, author, body);
-    addSaveButton(card, post);
+    // Only the author sees their own posts that are waiting for review or were not approved.
+    if (post.status && post.status !== 'approved') {
+      card.classList.add('is-unpublished');
+      const badge = document.createElement('p');
+      badge.className = 'review-badge';
+      badge.dataset.status = post.status;
+      badge.textContent = post.status === 'pending'
+        ? 'Waiting for approval. Only you can see this post for now.'
+        : `Not approved${post.review_note ? `: ${post.review_note}` : '.'}`;
+      card.append(badge);
+    } else {
+      addSaveButton(card, post);
+    }
     feed.prepend(card);
   }
 
@@ -131,7 +143,9 @@ if (search) {
       search.value = '';
       for (const filter of filters) filter.setAttribute('aria-pressed', 'false');
       updateFeed();
-      status.textContent = 'Post published.';
+      status.textContent = data.post.status === 'approved'
+        ? 'Post published.'
+        : 'Thanks! A moderator will check your post before other students see it.';
     } catch (error) {
       status.textContent = error.message;
     } finally {
@@ -140,6 +154,14 @@ if (search) {
   });
 
   loadPosts();
+  // Moderators get a link to the review queue with the number of posts waiting.
+  fetch('/api/moderation', { cache: 'no-store' }).then(async response => {
+    if (!response.ok) return;
+    const { posts } = await response.json();
+    const link = document.querySelector('#moderation-link');
+    link.textContent = posts.length ? `Review posts (${posts.length} waiting)` : 'Review posts (none waiting)';
+    link.hidden = false;
+  }).catch(() => {});
   search.addEventListener('input', updateFeed);
   for (const button of filters) {
     button.addEventListener('click', () => {

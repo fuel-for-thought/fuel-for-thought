@@ -9,7 +9,7 @@ import { call } from './support/http.mjs';
 const url = process.env.TEST_DATABASE_URL;
 const options = { skip: url ? false : 'set TEST_DATABASE_URL to run the database tests' };
 let lookups = 0;
-let db, restaurants, mealPrices, signup;
+let db, restaurants, mealPrices, signup, posts, moderation, me;
 
 before(async () => {
   if (!url) return;
@@ -24,12 +24,18 @@ before(async () => {
   restaurants = (await import('../api/restaurants.js')).default;
   mealPrices = (await import('../api/meal-prices.js')).default;
   signup = (await import('../api/auth/signup.js')).default;
+  posts = (await import('../api/posts.js')).default;
+  savedPosts = (await import('../api/saved-posts.js')).default;
+  moderation = (await import('../api/moderation.js')).default;
+  me = (await import('../api/auth/me.js')).default;
 });
 
 after(async () => {
   if (url) await db().end();
 });
 
+const saved = () => savedPosts;
+let savedPosts;
 const list = async () => (await call(restaurants, { url: '/api/restaurants' })).json;
 
 test('the first request seeds the places and finds them on the map', options, async () => {
@@ -96,4 +102,36 @@ test('students report prices; the newest report is shown', options, async () => 
   assert.ok(reported.reportedAt);
   assert.equal(reported.priceSource, null);
   assert.equal(place.fromPrice, 12.75);
+});
+
+test('new posts wait for review, and a moderator approves or rejects them', options, async () => {
+  delete process.env.ANTHROPIC_API_KEY;
+  process.env.MODERATOR_EMAILS = 'mod@hawaii.edu';
+  const join = async (name, email) => (await call(signup, { method: 'POST', url: '/api/auth/signup', body: { name, email, password: 'correct horse' } })).headers['set-cookie'].split(';')[0];
+  const author = await join('Poster', 'poster@hawaii.edu');
+  const reader = await join('Reader', 'reader@hawaii.edu');
+  const mod = await join('Mod', 'mod@hawaii.edu');
+
+  const made = await call(posts, { method: 'POST', url: '/api/posts', cookie: author, body: { title: 'Cheap poke', body: 'Bowl for $12 near Hamilton.' } });
+  assert.equal(made.status, 201);
+  assert.equal(made.json.post.status, 'pending');
+  const id = made.json.post.id;
+  const titles = async cookie => (await call(posts, { url: '/api/posts', cookie })).json.posts.map(post => post.title);
+  assert.ok((await titles(author)).includes('Cheap poke'), 'the author sees their waiting post');
+  assert.ok(!(await titles(reader)).includes('Cheap poke'), 'other students do not');
+
+  assert.equal((await call(moderation, { url: '/api/moderation', cookie: reader })).status, 403);
+  assert.equal((await call(me, { url: '/api/auth/me', cookie: mod })).json.user.moderator, true);
+  const queue = await call(moderation, { url: '/api/moderation', cookie: mod });
+  assert.deepEqual(queue.json.posts.map(post => post.id), [id]);
+  assert.equal((await call(moderation, { method: 'POST', url: '/api/moderation', cookie: mod, body: { postId: id, decision: 'approve' } })).status, 200);
+  assert.equal((await call(moderation, { method: 'POST', url: '/api/moderation', cookie: mod, body: { postId: id, decision: 'reject' } })).status, 409);
+  assert.ok((await titles(reader)).includes('Cheap poke'), 'approved posts are public');
+
+  const bad = await call(posts, { method: 'POST', url: '/api/posts', cookie: author, body: { title: 'Rant', body: 'Something unkind.' } });
+  await call(moderation, { method: 'POST', url: '/api/moderation', cookie: mod, body: { postId: bad.json.post.id, decision: 'reject', note: 'Please keep it kind.' } });
+  const mine = (await call(posts, { url: '/api/posts', cookie: author })).json.posts.find(post => post.title === 'Rant');
+  assert.deepEqual([mine.status, mine.review_note], ['rejected', 'Please keep it kind.']);
+  assert.ok(!(await titles(reader)).includes('Rant'));
+  assert.equal((await call(saved(), { method: 'POST', url: '/api/saved-posts', cookie: reader, body: { postId: bad.json.post.id, saved: true } })).status, 404);
 });
