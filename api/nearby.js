@@ -1,6 +1,7 @@
 import { handle, httpError } from './_lib/auth.js';
 import { aroundQuery, OSM_ATTRIBUTION, osmPlace, overpass } from './_lib/osm.js';
 import { yelpNearby } from './_lib/yelp.js';
+import { GEOAPIFY_ATTRIBUTION, geoapifyNearby } from './_lib/geoapify.js';
 
 // Around Oʻahu and the other main islands. Keeps the endpoint from being used as a free worldwide proxy.
 const HAWAII = { south: 18.5, north: 22.5, west: -160.6, east: -154.5 };
@@ -21,8 +22,14 @@ export function readNearbyParams(url) {
   return { lat: Math.round(lat * 1000) / 1000, lng: Math.round(lng * 1000) / 1000, radius };
 }
 
+async function overpassNearby(point) {
+  const elements = await overpass(aroundQuery(point.lat, point.lng, point.radius));
+  return { source: 'openstreetmap', attribution: OSM_ATTRIBUTION, places: elements.map(osmPlace).filter(Boolean) };
+}
+
 // GET /api/nearby?lat=21.2985&lng=-157.8190&radius=800
-// Places to eat around a point: Yelp when YELP_API_KEY is set, otherwise OpenStreetMap.
+// Places to eat around a point: Yelp when YELP_API_KEY is set, Geoapify when GEOAPIFY_API_KEY is set,
+// otherwise OpenStreetMap's Overpass servers. If Geoapify fails, the search falls back to Overpass.
 export default handle(async (request, response) => {
   if (request.method !== 'GET') {
     response.setHeader('Allow', 'GET');
@@ -30,6 +37,7 @@ export default handle(async (request, response) => {
   }
   const point = readNearbyParams(new URL(request.url, 'http://localhost'));
   const yelpKey = process.env.YELP_API_KEY;
+  const geoapifyKey = process.env.GEOAPIFY_API_KEY;
 
   let body;
   let cacheSeconds;
@@ -38,8 +46,14 @@ export default handle(async (request, response) => {
       body = { source: 'yelp', attribution: 'Results from Yelp', places: await yelpNearby(point, yelpKey) };
       cacheSeconds = 3600; // Yelp doesn't allow keeping its data for long.
     } else {
-      const elements = await overpass(aroundQuery(point.lat, point.lng, point.radius));
-      body = { source: 'openstreetmap', attribution: OSM_ATTRIBUTION, places: elements.map(osmPlace).filter(Boolean) };
+      if (geoapifyKey) {
+        try {
+          body = { source: 'geoapify', attribution: GEOAPIFY_ATTRIBUTION, places: await geoapifyNearby(point, geoapifyKey) };
+        } catch (error) {
+          console.error('Geoapify search failed, using Overpass:', error.message);
+        }
+      }
+      body ??= await overpassNearby(point);
       cacheSeconds = 86400;
     }
   } catch (error) {

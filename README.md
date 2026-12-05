@@ -28,7 +28,7 @@ The database tests run only when `TEST_DATABASE_URL` points at a throwaway Postg
 
 - Restaurants and meals live in the `restaurants` and `meals` tables. The first request seeds them from `api/_lib/places-data.js`; after that, edits in the database are kept.
 - Each place's location is looked up once in OpenStreetMap and saved. No API key is needed.
-- The map shows the listed places plus other nearby places from OpenStreetMap. Setting `YELP_API_KEY` switches the nearby search to Yelp, which is a paid API after a 30-day trial.
+- The map shows the listed places plus other nearby places from OpenStreetMap. Setting `GEOAPIFY_API_KEY` runs that search through Geoapify (free up to 3,000 requests a day), falling back to the public Overpass servers if Geoapify fails. Setting `YELP_API_KEY` switches it to Yelp instead, which is a paid API after a 30-day trial.
 - Signed-in students can report what they paid for a menu item on its place page.
 
 See [docs/places.md](docs/places.md) for data sources, adding places, the API routes and credits.

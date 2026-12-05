@@ -60,8 +60,12 @@ Meal photos live in `public/images/meals/<name>.jpg`; set a meal's `image` to `<
 | --- | --- |
 | `GET /api/restaurants` | Every place with its meals, coordinates, walk time from Campus Center and cheapest known price. |
 | `GET /api/restaurants?slug=…` | One place, or 404. |
-| `GET /api/nearby?lat=…&lng=…&radius=800` | Other places to eat around a point in Hawaiʻi, from OpenStreetMap (or Yelp when `YELP_API_KEY` is set). Cached by Vercel's CDN for a day. |
+| `GET /api/nearby?lat=…&lng=…&radius=800` | Other places to eat around a point in Hawaiʻi, from OpenStreetMap: through Geoapify when `GEOAPIFY_API_KEY` is set, otherwise the public Overpass servers (or Yelp when `YELP_API_KEY` is set). Cached by Vercel's CDN for a day. |
 | `POST /api/meal-prices` `{ "mealId": 12, "price": 13.5 }` | A signed-in student reports what they paid. The newest report is what everyone sees. |
+
+## Geoapify
+
+Geoapify's Places API serves OpenStreetMap data from its own servers, so the nearby search is faster and doesn't depend on the busy public Overpass servers. The free plan covers 3,000 credits a day, and Vercel's CDN caches each answer for a day, so the app stays well inside it. To turn it on, add `GEOAPIFY_API_KEY` (from myprojects.geoapify.com) to Vercel's environment variables and redeploy; locally, put it in `.env.local`. If Geoapify returns an error, `/api/nearby` falls back to Overpass. The map credits "Powered by Geoapify" and OpenStreetMap, as Geoapify's free plan requires. Yelp still wins when `YELP_API_KEY` is set.
 
 ## Yelp
 
@@ -69,6 +73,6 @@ Yelp's API (now the Yelp Places API) isn't free anymore: there's a 30-day trial 
 
 ## Credits
 
-- Map data © OpenStreetMap contributors, under the Open Database License. Places come from the Overpass API (overpass-api.de, with overpass.private.coffee as a backup).
+- Map data © OpenStreetMap contributors, under the Open Database License. Places come from the Overpass API (overpass-api.de, with overpass.private.coffee as a backup). With `GEOAPIFY_API_KEY` set, nearby places come from Geoapify (geoapify.com), which also serves OpenStreetMap data.
 - Map tiles © CARTO. To use OpenStreetMap's own tiles instead, change `TILES` in `public/food-common.js`.
 - Map library: Leaflet (BSD-2-Clause). Font: Plus Jakarta Sans (SIL Open Font License, copied to `dist/fonts/OFL.txt`).
