@@ -7,6 +7,7 @@ const chips = [
   ['walk', icons.walk, 'Walk from campus'],
   ['vegetarian', icons.leaf, 'Vegetarian'],
   ['protein', icons.dumbbell, 'High protein'],
+  ['lowcal', icons.bowl, 'Under 600 cal'],
 ];
 const loadingCard = `<div class="meal-card is-loading" aria-hidden="true"><div class="meal-photo"></div><div class="meal-body"><span></span><span></span><span></span></div></div>`;
 
@@ -31,6 +32,8 @@ export const foodPage = `<section class="food-hero">
         <span class="visually-hidden">Sort places</span>
         <select id="food-sort">
           <option value="recommended">Sort by</option>
+          <option value="protein">Most protein</option>
+          <option value="calories">Fewest calories</option>
           <option value="price">Price: low to high</option>
           <option value="walk">Shortest walk</option>
           <option value="name">Name: A to Z</option>
@@ -48,7 +51,7 @@ export const foodPage = `<section class="food-hero">
     </div>
     <div class="meal-grid" id="meal-grid">${loadingCard.repeat(6)}</div>
     <div class="empty-state" id="meal-empty" hidden><p>No places match. Try removing a filter or a different search.</p><button class="text-button" type="button" id="clear-filters">Clear search and filters</button></div>
-    <p class="fine data-note">Prices come from menus we checked or from students who paid them, so confirm at the counter. Photos show the kind of dish, not the exact item. <span id="walk-origin-note">Walk times are estimated from Campus Center.</span></p>
+    <p class="fine data-note">Prices come from menus we checked or from students who paid them, so confirm at the counter. Nutrition is per regular serving: official numbers where the restaurant publishes them, otherwise our estimate (marked est.). Photos show the kind of dish, not the exact item, and come from Wikimedia Commons (<a href="/photo-credits">photo credits</a>). <span id="walk-origin-note">Walk times are estimated from Campus Center.</span></p>
     <noscript><p class="empty-state">Turn on JavaScript to see meals and the map.</p></noscript>
   </div>
 </section>
@@ -95,15 +98,27 @@ export const placePage = `<header class="banner place-hero">
       <div>
         <section id="menu" aria-labelledby="menu-heading">
           <div class="menu-head">
-            <h2 id="menu-heading">Menu and prices</h2>
-            <label class="menu-filter" id="menu-filter-label" hidden>
-              <span class="visually-hidden">Search this menu</span>
-              <input id="menu-filter" type="search" placeholder="Search this menu" autocomplete="off">
-            </label>
+            <h2 id="menu-heading">Menu, nutrition and prices</h2>
+            <div class="menu-tools">
+              <label class="sort-select menu-sort">
+                <span class="visually-hidden">Sort this menu</span>
+                <select id="menu-sort">
+                  <option value="menu">Menu order</option>
+                  <option value="protein">Most protein</option>
+                  <option value="calories">Fewest calories</option>
+                </select>
+              </label>
+              <label class="menu-filter" id="menu-filter-label" hidden>
+                <span class="visually-hidden">Search this menu</span>
+                <input id="menu-filter" type="search" placeholder="Search this menu" autocomplete="off">
+              </label>
+            </div>
           </div>
           <div id="menu-rows"></div>
           <p class="menu-empty" id="menu-filter-empty" role="status" hidden>No items on this menu match.</p>
           <p class="fine" id="menu-note"></p>
+          <p class="fine">Nutrition is for one regular serving. “Official” numbers come from the restaurant's published nutrition; the rest are our estimates from typical recipes and portions, so treat them as a guide, not a label.</p>
+          <details class="photo-credits" id="photo-credits" hidden></details>
         </section>
         <section class="place-about" aria-labelledby="about-heading">
           <h2 id="about-heading">About this place</h2>

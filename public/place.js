@@ -1,7 +1,7 @@
 // Place page: /place?slug=… shows one place's menu, prices, hours and map, and lets
 // signed-in students report what they paid.
 import { distanceMeters, formatMiles, hasPoint } from './geo.js';
-import { L, createMap, esc, getJson, money, originIcon, pinIcon, reduceMotion, safeUrl } from './food-common.js';
+import { L, createMap, esc, getJson, money, nutritionLong, originIcon, photoCredit, pinIcon, reduceMotion, safeUrl } from './food-common.js';
 import { fromPrice, isMealItem, SNACK_TAG } from './prices.js';
 
 const heading = document.querySelector('#place-name');
@@ -30,6 +30,8 @@ async function start() {
     filterLabel: $('#menu-filter-label'),
     filterEmpty: $('#menu-filter-empty'),
     menuNote: $('#menu-note'),
+    sort: $('#menu-sort'),
+    credits: $('#photo-credits'),
     description: $('#place-description'),
     details: $('#place-details'),
     map: $('#place-map'),
@@ -66,6 +68,22 @@ async function start() {
     }
     return `<strong>${money(meal.price)}</strong>${note ? `<span class="price-note">${meal.reportedAt ? esc(note) : note}</span>` : ''}`;
   }
+
+  // Nutrition first: calories and protein in bold, then carbs and fat, then where the numbers come from.
+  function nutritionCell(meal) {
+    const n = meal.nutrition;
+    if (!n) return '<span class="price-missing">Depends on what you pick</span>';
+    const source = n.basis === 'official'
+      ? `Official, ${safeUrl(n.sourceUrl) ? `<a href="${esc(n.sourceUrl)}" target="_blank" rel="noopener">${esc(n.source)}</a>` : esc(n.source)}`
+      : 'Estimate for a typical serving';
+    return `<strong>${n.calories.toLocaleString('en-US')} cal · ${n.protein} g protein</strong>
+      <span class="nutrition-more">${n.carbs} g carbs · ${n.fat} g fat</span>
+      <span class="price-note nutrition-source">${source}</span>`;
+  }
+
+  const thumb = meal => (meal.photo?.src && (meal.photo.src.startsWith('/images/') || meal.photo.src.startsWith('https://commons.wikimedia.org/'))
+    ? `<img class="menu-thumb" src="${esc(meal.photo.src)}" alt="" loading="lazy" decoding="async" width="56" height="56" referrerpolicy="no-referrer"${meal.photo.credit ? ` title="${esc(photoCredit(meal.photo))}"` : ''} onerror="this.remove()">`
+    : '');
 
   const reportButton = meal => (meal.id ? `<button class="report-button" type="button" data-meal="${meal.id}">Report price</button>` : '');
 
@@ -106,18 +124,34 @@ async function start() {
     const name = section.strip ? meal.name.replace(section.strip, '') : meal.name;
     const tags = meal.tags.filter(tag => tag !== section.hideTag);
     return `<tr data-meal="${meal.id ?? ''}" data-search="${esc([meal.name, ...meal.tags].join(' '))}">
-      <th scope="row">${esc(name)}${tags.length ? `<div>${tags.map(tag => `<span class="tag">${esc(tag)}</span>`).join('')}</div>` : ''}</th>
+      <th scope="row"><div class="menu-item">${thumb(meal)}<div>${esc(name)}${tags.length ? `<div>${tags.map(tag => `<span class="tag">${esc(tag)}</span>`).join('')}</div>` : ''}</div></div></th>
+      <td class="nutrition-cell">${nutritionCell(meal)}</td>
       <td class="price-cell">${priceCell(meal)}</td>
       <td class="report-cell">${reportButton(meal)}</td>
     </tr>`;
   };
   const menuTable = (section, hideHead) => `<table class="menu-table live-menu">
-      <thead${hideHead ? ' class="visually-hidden"' : ''}><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col"><span class="visually-hidden">Report a price</span></th></tr></thead>
+      <thead${hideHead ? ' class="visually-hidden"' : ''}><tr><th scope="col">Item</th><th scope="col">Nutrition</th><th scope="col">Price</th><th scope="col"><span class="visually-hidden">Report a price</span></th></tr></thead>
       <tbody>${section.items.map(meal => menuRow(meal, section)).join('')}</tbody>
     </table>`;
 
+  // Menu order, or the most protein / fewest calories first (items without nutrition go last).
+  const SORTS = {
+    protein: (a, b) => (b.nutrition?.protein ?? -1) - (a.nutrition?.protein ?? -1),
+    calories: (a, b) => (a.nutrition?.calories ?? Infinity) - (b.nutrition?.calories ?? Infinity),
+  };
+  const sortedMeals = () => (SORTS[els.sort?.value] ? [...place.meals].sort(SORTS[els.sort.value]) : place.meals);
+
+  function renderCredits() {
+    const seen = new Map();
+    for (const meal of place.meals) if (meal.photo?.credit) seen.set(meal.photo.credit.url, meal.photo.credit);
+    els.credits.hidden = seen.size === 0;
+    els.credits.innerHTML = seen.size ? `<summary>Photo credits</summary><p class="fine">Photos show the kind of dish, not this place's exact item. All are freely licensed on Wikimedia Commons:</p>
+      <ul>${[...seen.values()].map(credit => `<li><a href="${esc(credit.url)}" target="_blank" rel="noopener">${esc(decodeURIComponent(credit.url.split('File:')[1]).replace(/_/g, ' '))}</a> by ${esc(credit.author)}, ${esc(credit.license)}</li>`).join('')}</ul>` : '';
+  }
+
   function renderMenu() {
-    const sections = menuSections(place.meals);
+    const sections = menuSections(sortedMeals());
     const folds = sections.length > 1 || place.meals.length > 12;
     if (!place.meals.length) {
       els.rows.innerHTML = '<p class="price-missing">No menu items yet. Check back soon.</p>';
@@ -259,6 +293,11 @@ async function start() {
     els.filter.dispatchEvent(new Event('input'));
   });
 
+  els.sort?.addEventListener('change', () => {
+    renderMenu();
+    if (els.filter.value) els.filter.dispatchEvent(new Event('input'));
+  });
+
   els.rows.addEventListener('click', event => {
     const button = event.target.closest('.report-button');
     if (button) openReport(button);
@@ -269,6 +308,7 @@ async function start() {
   els.sub.textContent = [place.category, place.locationName || place.area].filter(Boolean).join(' · ');
   renderStats();
   renderMenu();
+  renderCredits();
   renderAbout();
   els.body.hidden = false;
   try {
