@@ -58,7 +58,7 @@ export const DISH_PHOTOS = {
   coffee: commons('Cup of black coffee.jpg', 'Subhashish Panigrahi', 'CC BY-SA 3.0'),
   latte: commons('Latte art.jpg', 'Mortefot', 'CC BY-SA 2.0'),
   'iced-coffee': commons('Iced Coffee in Glass - Sunshine Coffee - Laramie Cafe (53838344552).jpg', 'Tony Webster', 'CC BY 2.0'),
-  frappe: commons('Vegan Frappuccino (2801966456).jpg', 'Kari Sullivan', 'CC BY 2.0'),
+  frappe: commons('Frappe (4547117210).jpg', 'Klearchos Kapoutsis', 'CC BY 2.0'),
   matcha: commons('Matcha green tea latte art.jpg', 'Jeff Nelson', 'CC BY-SA 2.0'),
   'milk-tea': commons('Pearl Milk Tea in Chun Shui Tang.jpg', 'Battlesnake1', 'CC0'),
   chai: commons('Masala Chai.JPG', 'Miansari66', 'Public domain'),
