@@ -1,3 +1,5 @@
+import { openAuth } from './auth-form.js';
+
 const search = document.querySelector('#search');
 
 if (search) {
@@ -96,10 +98,41 @@ if (search) {
     }
   }
 
-  newPost.addEventListener('click', () => {
-    form.hidden = !form.hidden;
-    newPost.setAttribute('aria-expanded', String(!form.hidden));
-    if (!form.hidden) form.elements.title.focus();
+  function showComposer(visible) {
+    form.hidden = !visible;
+    newPost.setAttribute('aria-expanded', String(visible));
+    if (visible) form.elements.title.focus();
+  }
+
+  function requirePostAccount() {
+    openAuth({
+      message: 'Sign in or create a UH account to share a food find.',
+      afterSignIn: () => {
+        status.textContent = '';
+        showComposer(true);
+      },
+    });
+  }
+
+  newPost.addEventListener('click', async () => {
+    if (!form.hidden) return showComposer(false);
+
+    newPost.disabled = true;
+    try {
+      const response = await fetch('/api/auth/me', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Could not check your session.');
+      const { user } = await response.json();
+      newPost.disabled = false;
+      if (user) showComposer(true);
+      else {
+        newPost.focus();
+        requirePostAccount();
+      }
+    } catch {
+      feedStatus.textContent = 'Could not check if you’re signed in. Please try again.';
+    } finally {
+      newPost.disabled = false;
+    }
   });
 
   form.addEventListener('submit', async event => {
@@ -115,10 +148,8 @@ if (search) {
       });
 
       if (response.status === 401) {
-        const signIn = document.createElement('a');
-        signIn.href = '/sign-in?next=%2Fcommunity';
-        signIn.textContent = 'Sign in to publish.';
-        status.replaceChildren(signIn);
+        status.textContent = 'Sign in to publish. Your draft is still here.';
+        requirePostAccount();
         return;
       }
 

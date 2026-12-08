@@ -178,35 +178,63 @@ dd { margin: 0 0 10px; }
   .menu-table { font-size: .85rem; }
 }
 
-.sign-in-card {
-  width: min(100%, 440px);
-  margin: 16px auto 24px;
-  padding: clamp(20px, 5vw, 32px);
-  border: 1px solid transparent;
-  border-radius: 20px;
+.auth-dialog {
+  position: fixed;
+  width: min(calc(100% - 28px), 440px);
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: clamp(20px, 5vw, 34px);
+  overflow: auto;
+  border: 1px solid var(--sand-line);
+  border-radius: 24px;
   background: var(--card);
-  box-shadow: var(--shadow-border);
+  color: var(--ink);
+  box-shadow: 0 20px 64px rgb(12 28 24 / .3);
 }
-.sign-in-card h2 { margin: 0; font-size: 1.45rem; }
-.sign-in-card h2 + p { margin: 4px 0 22px; color: var(--muted); }
-.sign-in-card label { display: block; margin-bottom: 6px; font-weight: 700; }
-.sign-in-card input, .sign-in-card .button { width: 100%; min-height: 44px; }
-.sign-in-card input { padding: 8px 12px; border: 1.5px solid var(--field-line); border-radius: 10px; background: #fffdf9; }
-.sign-in-card .button { margin-top: 14px; border: 0; cursor: pointer; }
-.sign-in-card .fine { margin: 8px 0 18px; }
-.sign-in-card .guest-link { display: block; border-top: 1px solid var(--line); padding-top: 16px; text-align: center; }
+.auth-dialog::backdrop { background: rgb(14 29 25 / .66); }
+body:has(.auth-dialog[open]) { overflow: hidden; }
+.auth-dialog .auth-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--forest);
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+.auth-logo { display: block; object-fit: contain; margin: 0 auto 8px; }
+.auth-dialog h2 { margin: 0; color: var(--forest); font-size: 1.65rem; text-align: center; }
+.auth-dialog h2 + p { margin: 6px 0 22px; color: var(--muted); text-align: center; }
+.auth-dialog label { display: block; margin: 12px 0 5px; font-weight: 700; }
+.auth-dialog input, .auth-dialog .button { width: 100%; min-height: 44px; }
+.auth-dialog input { padding: 8px 12px; border: 1.5px solid var(--field-line); border-radius: 10px; background: #fffdf9; }
+.auth-dialog small { display: block; margin-top: 4px; }
+.auth-dialog .button { margin-top: 16px; cursor: pointer; }
+.auth-dialog .button:disabled, .auth-switch button:disabled { opacity: .6; cursor: wait; }
+.auth-switch button {
+  border: 0;
+  padding: 4px 2px;
+  background: transparent;
+  color: var(--forest);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.auth-switch { padding-top: 12px; border-top: 1px solid var(--sand-line); text-align: center; font-size: .9rem; }
+.auth-dialog :focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
 
-/* Accounts (issue-3) */
-.sign-in-card h2 { margin-bottom: 18px; }
-.sign-in-card label { margin-top: 14px; }
-.sign-in-card label:first-of-type { margin-top: 0; }
-.sign-in-card small { margin-top: 5px; }
-.sign-in-card .button:disabled { opacity: .6; cursor: wait; }
 .form-status { min-height: 1.2em; margin: 10px 0 14px; font-size: .88rem; }
 .form-status[data-kind=error] { color: #a3261b; }
 .form-status[data-kind=success] { color: #276749; }
 .form-status[data-kind=info] { color: var(--muted); }
-.auth-switch { margin: 0 0 16px; text-align: center; font-size: .9rem; }
 .signed-in { display: flex; align-items: center; gap: 12px; font-size: .9rem; font-weight: 700; }
 .signed-in button { background: transparent; border: 1px solid #eef3ef; border-radius: 999px; padding: 3px 12px; font-size: .8rem; font-weight: 700; cursor: pointer; }
 
@@ -496,7 +524,6 @@ dd { margin: 0 0 10px; }
   :is(.button, .search-button, .chip, .pill-button, .filters button, .bookmark-button, .report-button, .map-jump, .dialog-cancel, .report-form button):not(:disabled):active,
   .goal-choice:active span { scale: 0.96; }
 }
-.page-sign-in .banner, .page-sign-up .banner { text-align: center; }
 .place-layout:has(.live-map[hidden]) { grid-template-columns: minmax(0, 860px); }
 .place-layout:has(.live-map[hidden]) .place-map { order: -1; margin-bottom: 20px; }
 

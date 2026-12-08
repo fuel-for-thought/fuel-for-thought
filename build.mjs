@@ -53,6 +53,31 @@ const photoCredits = `<div class="wrap content"><p>Menu photos show the kind of 
 }).join('\n')}</ul>
 <p class="fine">The plate lunch, poke bowl and tofu bowl photos are the team's own.</p></div>`;
 
+const authDialog = `<dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title" aria-describedby="auth-description">
+  <button class="auth-close" type="button" aria-label="Close">×</button>
+  <img class="auth-logo" src="/images/hibiscus.png" alt="" width="44" height="42">
+  <h2 id="auth-title">Sign in</h2>
+  <p id="auth-description"></p>
+  <form id="auth-form" novalidate>
+    <div data-signup hidden>
+      <label for="auth-name">Name</label>
+      <input id="auth-name" name="name" type="text" autocomplete="name" maxlength="80" required disabled>
+    </div>
+    <label for="auth-email">UH email</label>
+    <input id="auth-email" name="email" type="email" placeholder="you@hawaii.edu" autocomplete="username" required autofocus>
+    <label for="auth-password">Password</label>
+    <input id="auth-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+    <div data-signup hidden>
+      <small id="auth-password-hint">At least 8 characters.</small>
+      <label for="auth-confirm">Confirm password</label>
+      <input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" maxlength="128" required disabled>
+    </div>
+    <button class="button" type="submit">Sign in</button>
+    <p id="auth-status" class="form-status" role="status"></p>
+  </form>
+  <div class="auth-switch"><span></span> <button type="button"></button></div>
+</dialog>`;
+
 const pages = [
   ['', 'Find food near Mānoa', '', foodPage],
   ['community', 'Community', 'Food finds from other UH students. Sign in to share a food find.', community],
@@ -104,37 +129,6 @@ const pages = [
       </form>
     </dialog>
   </div><script type="module" src="/profile.js"></script>`],
-  ['sign-in', 'Sign in', 'Welcome back to the UH Mānoa food community.', `<section class="sign-in-card">
-    <h2>Student sign-in</h2>
-    <form id="auth-form" data-mode="signin" novalidate>
-      <label for="email">UH email</label>
-      <input id="email" name="email" type="email" placeholder="you@hawaii.edu" autocomplete="email" required>
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required>
-      <button class="button" type="submit">Sign in</button>
-      <p id="auth-status" class="form-status" role="status" aria-live="polite"></p>
-    </form>
-    <p class="auth-switch">New to Fuel for Thought? <a href="/sign-up">Create an account</a></p>
-    <a class="guest-link" href="/community">Browse Community as a guest</a>
-  </section><script type="module" src="/auth-form.js"></script>`],
-  ['sign-up', 'Sign up', 'Create your account with your UH email.', `<section class="sign-in-card">
-    <h2>Create an account</h2>
-    <form id="auth-form" data-mode="signup" novalidate>
-      <label for="name">Name</label>
-      <input id="name" name="name" type="text" autocomplete="name" maxlength="80" required>
-      <label for="email">UH email</label>
-      <input id="email" name="email" type="email" placeholder="you@hawaii.edu" autocomplete="email" required>
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="password-hint">
-      <small id="password-hint">At least 8 characters.</small>
-      <label for="confirm">Confirm password</label>
-      <input id="confirm" name="confirm" type="password" autocomplete="new-password" required>
-      <button class="button" type="submit">Create account</button>
-      <p id="auth-status" class="form-status" role="status" aria-live="polite"></p>
-    </form>
-    <p class="auth-switch">Already have an account? <a href="/sign-in">Sign in</a></p>
-    <a class="guest-link" href="/community">Browse Community as a guest</a>
-  </section><script type="module" src="/auth-form.js"></script>`],
   ['place-1', posts[0][3], 'Restaurant on University Ave. ★ 4.6 from 38 sample reviews.', pokeDetails(posts[0])],
   ...posts.slice(1).map((post, offset) => {
     const index = offset + 1;
@@ -180,7 +174,7 @@ for (const [slug, title, subtitle, content] of pages) {
   const head = [
     '<link rel="stylesheet" href="/style.css">',
     maps.has(slug) ? '<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">' : '',
-    '<script type="module" src="/community.js"></script><script type="module" src="/auth-nav.js"></script>',
+    '<script type="module" src="/community.js"></script><script type="module" src="/auth-nav.js"></script><script type="module" src="/auth-form.js"></script>',
     pageScripts[slug] ? `<script type="module" src="${pageScripts[slug]}"></script>` : '',
   ].join('');
   await writeFile(`dist/${slug || 'index'}.html`, `<!doctype html>
@@ -198,6 +192,16 @@ ${slug === 'place-1' ? '<a class="back-results" href="/find-food">Back to result
 ${slug === 'place-1' ? '<a class="button" href="/sign-in">♥ Save to favorites</a>' : ''}
 </div></header>
 <div class="wrap content">${content}</div>`}</main>
+${authDialog}
 <footer class="site-footer"><div class="wrap footer-inner"><div><strong>Fuel for Thought</strong><br>Affordable, healthy food near UH Mānoa.</div><div>An ICS 314 project, University of Hawaiʻi at Mānoa<br><a href="https://fuel-for-thought.github.io/fuel-for-thought.io/">Project home page</a></div></div></footer>
 </body></html>`);
+}
+
+// Existing bookmarks open the shared dialog over the destination page.
+for (const route of ['sign-in', 'sign-up']) {
+  await writeFile(`dist/${route}.html`, `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Fuel for Thought</title>
+<script type="module" src="/auth-form.js"></script></head>
+<body><a href="/community?auth=${route}">Continue to Fuel for Thought</a></body></html>`);
 }
