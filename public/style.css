@@ -1347,3 +1347,11 @@ body:has(.help-dialog[open]) { overflow: hidden; }
   .meal-generator { grid-template-columns: 1fr; }
   .generator-photo { min-height: 0; aspect-ratio: 16 / 9; }
 }
+
+.generator-macros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 460px; margin: 0 0 6px; }
+.generator-macros div { padding: 8px 10px; border-radius: 12px; background: #f3efe4; }
+.generator-macros dt { color: var(--muted); font-size: .8rem; font-weight: 700; }
+.generator-macros dd { margin: 0; color: var(--forest-ink); font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.generator-macros dd span { font-size: .85rem; font-weight: 600; color: var(--muted); }
+.generator-note { margin: 0 0 12px; color: var(--muted); font-size: .85rem; }
+.generator-macros + .generator-reasons { margin-top: 10px; }
