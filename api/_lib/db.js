@@ -24,6 +24,7 @@ export function ensureSchema() {
     );
     ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar TEXT;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_at TIMESTAMPTZ;
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -55,6 +56,8 @@ export function ensureSchema() {
       body TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    ALTER TABLE post_comments ADD COLUMN IF NOT EXISTS parent_comment_id INTEGER REFERENCES post_comments(id) ON DELETE SET NULL;
+    CREATE INDEX IF NOT EXISTS post_comments_parent_idx ON post_comments (parent_comment_id);
     CREATE INDEX IF NOT EXISTS post_comments_post_idx ON post_comments (post_id, id);
     CREATE INDEX IF NOT EXISTS post_comments_author_idx ON post_comments (author_id, created_at DESC, id DESC);
     CREATE TABLE IF NOT EXISTS content_reports (

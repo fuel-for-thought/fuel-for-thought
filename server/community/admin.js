@@ -14,7 +14,7 @@ function readId(value) {
 async function searchUsers(query, sort, offset) {
   const order = sort === 'name' ? 'lower(name), id' : sort === 'oldest' ? 'created_at, id' : 'created_at DESC, id DESC';
   const { rows } = await db().query(
-    `SELECT id, name, email, is_admin, created_at
+    `SELECT id, name, email, is_admin, banned_at, created_at
      FROM users
      WHERE strpos(lower(name || ' ' || email), lower($1)) > 0
      ORDER BY ${order}
@@ -148,6 +148,35 @@ async function searchReports(query, status, sort, offset) {
   return rows;
 }
 
+async function moderateUser(action, id) {
+  const client = await db().connect();
+  try {
+    await client.query('BEGIN');
+    const { rows: [account] } = await client.query('SELECT is_admin FROM users WHERE id = $1 FOR UPDATE', [id]);
+    if (!account) throw httpError(404, 'This user is unavailable.');
+    if (account.is_admin) throw httpError(403, 'Admin accounts are protected from this action.');
+
+    if (action === 'delete-user') {
+      await client.query('DELETE FROM posts WHERE author_id = $1', [id]);
+      await client.query('DELETE FROM users WHERE id = $1', [id]);
+    } else {
+      const banned = action === 'ban-user';
+      await client.query(
+        'UPDATE users SET banned_at = CASE WHEN $2 THEN COALESCE(banned_at, now()) END WHERE id = $1',
+        [id, banned],
+      );
+      if (banned) await client.query('DELETE FROM sessions WHERE user_id = $1', [id]);
+    }
+
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export default handle(async (request, response) => {
   const user = await currentUser(request);
   if (!user) throw httpError(401, 'Sign in to open Admin.');
@@ -185,7 +214,7 @@ export default handle(async (request, response) => {
     if (view === 'activity') {
       const id = readId(params.get('user'));
       const { rows: [selected] } = await db().query(
-        'SELECT id, name, email, is_admin, created_at FROM users WHERE id = $1', [id],
+        'SELECT id, name, email, is_admin, banned_at, created_at FROM users WHERE id = $1', [id],
       );
       if (!selected) throw httpError(404, 'This user is unavailable.');
       account = selected;
@@ -200,6 +229,10 @@ export default handle(async (request, response) => {
   }
 
   const input = await readJson(request);
+  if (['delete-user', 'ban-user', 'unban-user'].includes(input?.action)) {
+    await moderateUser(input.action, readId(input.id));
+    return send(response, 200, { success: true });
+  }
   if (input?.action === 'dismiss-report') {
     const id = readId(input.id);
     const result = await db().query(

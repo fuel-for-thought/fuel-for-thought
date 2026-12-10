@@ -1,3 +1,6 @@
+import { avatarFiles, avatarFileKey } from './scripts/community-avatar-photos.mjs';
+import { placeCovers } from './public/place-covers.js';
+import { helpGuide } from './help-guide.mjs';
 import { MAX_PHOTO_BYTES, MAX_POST_PHOTOS } from './public/post-photo-rules.js';
 import { REVIEW_TAGS, TRAVEL_MODES } from './public/review-data.js';
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
@@ -40,13 +43,13 @@ const photoField = id => `<div class="post-photo-field">
 
 const popularPanels = `<section class="panel popular-list" aria-labelledby="popular-places-heading">
   <h2 id="popular-places-heading">Popular places</h2>
-  <p class="fine">Ranked by average rating from at least two students.</p>
+  <p class="fine" data-popular-ranking="places">Ranked by average rating from at least two students.</p>
   <p data-popular-status="places" role="status">Loading popular places…</p>
   <ol data-popular-list="places"></ol>
 </section>
 <section class="panel popular-list" aria-labelledby="popular-posts-heading">
   <h2 id="popular-posts-heading">Popular posts</h2>
-  <p class="fine">Ranked by how many other students commented or saved the post.</p>
+  <p class="fine" data-popular-ranking="posts">Ranked by how many other students commented or saved the post.</p>
   <p data-popular-status="posts" role="status">Loading popular posts…</p>
   <ol data-popular-list="posts"></ol>
 </section>`;
@@ -121,10 +124,12 @@ const community = `<div class="community-layout">
 
 // /photo-credits: every Wikimedia Commons photo the menus use, with its author and license.
 const escapeHtml = text => String(text).replace(/[&<>"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character]);
-const photoCredits = `<div class="wrap content"><p>Menu photos show the kind of dish, not a place's exact item. They're freely licensed photos from Wikimedia Commons, used under the licenses below. Thank you to the photographers.</p>
-<ul class="credit-list">${Object.entries(DISH_PHOTOS).sort(([a], [b]) => a.localeCompare(b)).map(([dish, photo]) => {
-  const url = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(photo.file.replace(/ /g, '_'));
-  return `<li><strong>${escapeHtml(dish.replace(/-/g, ' '))}</strong>: <a href="${url}" target="_blank" rel="noopener">${escapeHtml(photo.file)}</a> by ${escapeHtml(photo.author)}, ${escapeHtml(photo.license)}</li>`;
+const photoCredits = `<div class="wrap content"><p>Meal photos show the listed dish and may come from a different kitchen. Sources and photo credits are listed below.</p><details><summary>Demo profile photo credits</summary><ul class="credit-list">
+${avatarFiles.map(file => `<li><a href="https://commons.wikimedia.org/wiki/File:${avatarFileKey(file)}">${escapeHtml(file)}</a></li>`).join('\n')}
+</ul></details>
+<ul class="credit-list">${[...DISH_PHOTOS.map(photo => [photo.name, photo]), ...Object.entries(placeCovers)].sort(([a], [b]) => a.localeCompare(b)).map(([dish, photo]) => {
+  const url = photo.source || 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(photo.file.replace(/ /g, '_'));
+  return `<li><strong>${escapeHtml(dish.replace(/-/g, ' '))}</strong>: <a href="${url}" target="_blank" rel="noopener">${escapeHtml(photo.file)}</a> by ${escapeHtml(photo.author)}${photo.license ? ', ' + escapeHtml(photo.license) : ''}</li>`;
 }).join('\n')}</ul>
 </div>`;
 
@@ -186,6 +191,7 @@ const authDialog = `<dialog class="auth-dialog" id="auth-dialog" aria-labelledby
     <button class="button" type="submit">Sign in</button>
     <p id="auth-status" class="form-status" role="status"></p>
   </form>
+  <button type="button" class="auth-password-shortcut" id="auth-password-shortcut">Sign in to change password</button>
   <div class="auth-switch"><span></span> <button type="button"></button></div>
 </dialog>`;
 
@@ -273,6 +279,7 @@ const pages = [
     <div class="profile-layout">
       <nav class="panel profile-options" aria-label="Profile options">
         <a href="#account">Account</a>
+        <a href="#password">Change password</a>
         <a href="#posts">My posts</a>
         <a href="#comments">My comments</a>
         <a href="#drafts">Drafts</a>
@@ -297,6 +304,20 @@ const pages = [
             <p class="form-status" id="profile-edit-status" role="status"></p>
           </form>
           <button class="profile-delete-link" id="profile-open-delete" type="button">Delete my account</button>
+        </section>
+        <section id="password" class="panel profile" data-profile-section aria-labelledby="password-heading" hidden>
+          <h2 id="password-heading">Change password</h2>
+          <form id="profile-change-password" class="profile-form">
+            <label for="current-password">Current password</label>
+            <input id="current-password" name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required>
+            <label for="new-password">New password</label>
+            <input id="new-password" name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="new-password-hint" required>
+            <small id="new-password-hint">At least 8 characters.</small>
+            <label for="confirm-new-password">Confirm new password</label>
+            <input id="confirm-new-password" name="confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+            <button class="button" type="submit">Update password</button>
+            <p id="change-password-status" class="form-status" role="status"></p>
+          </form>
         </section>
         <section id="posts" class="panel profile-posts" data-profile-section aria-labelledby="profile-own-heading" hidden>
           <h2 id="profile-own-heading" tabindex="-1">My posts</h2>
@@ -390,7 +411,7 @@ for (const [slug, title, subtitle, content] of pages) {
   const head = [
     '<link rel="stylesheet" href="/style.css">',
     maps.has(slug) ? '<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">' : '',
-    '<script type="module" src="/community.js"></script><script type="module" src="/auth-nav.js"></script><script type="module" src="/auth-form.js"></script>',
+    '<script type="module" src="/community.js"></script><script type="module" src="/auth-nav.js"></script><script type="module" src="/auth-form.js"></script><script type="module" src="/password-visibility.js"></script>',
     pageScripts[slug] ? `<script type="module" src="${pageScripts[slug]}"></script>` : '',
   ].join('');
   await writeFile(`dist/${slug || 'index'}.html`, `<!doctype html>
@@ -409,6 +430,7 @@ ${slug === 'place-1' ? '<a class="button" href="/sign-in">♥ Save to favorites<
 </div></header>
 <div class="wrap content">${content}</div>`}</main>
 ${authDialog}
+${helpGuide(slug === 'admin')}
 <footer class="site-footer"><div class="wrap footer-inner"><div><strong>Fuel for Thought</strong><br>Affordable, healthy food near UH Mānoa.</div><div>An ICS 314 project, University of Hawaiʻi at Mānoa<br><a href="https://fuel-for-thought.github.io/fuel-for-thought.io/">Project home page</a> · <a href="/contact">Contact us</a></div></div></footer>
 </body></html>`);
 }

@@ -1,5 +1,6 @@
+import { icons } from './icons.js';
 import { REPORT_REASONS } from './report-reasons.js';
-import { addTrashButton } from './delete-control.js';
+import { addTrashButton, confirmAction } from './delete-control.js';
 import { requestJson } from './json-request.js';
 import { postPhotoUrl, postUrl } from './review-card.js';
 
@@ -58,7 +59,7 @@ function tableHeaders() {
     : messages
     ? [['Received', 'date'], ['About'], ['What they told us'], ['From'], ['Add to the menu']]
     : users
-      ? [['Username', 'name'], ['UH email'], ['Role'], ['Joined', 'date']]
+      ? [['Username', 'name'], ['UH email'], ['Role'], ['Joined', 'date'], ['Status'], ['Actions']]
       : [['Type'], ['Post or thread'], ['Author'], ['Place'], ['Content'], ['Photos'], ['Published', 'date'], ['Actions']];
   table.dataset.view = reports ? 'reports' : messages ? 'messages' : users ? 'users' : 'activity';
   table.setAttribute('aria-label', reports ? 'Content reports' : messages ? 'Contact us messages' : users ? 'Users' : 'Posts and comments');
@@ -92,6 +93,44 @@ function userRow(user) {
   cell(row, user.email);
   cell(row, user.is_admin ? 'Admin' : 'Student');
   cell(row, date(user.created_at), { className: 'admin-table-date' });
+  cell(row, user.banned_at ? 'Banned' : 'Active');
+  const actions = cell(row, '');
+  if (user.is_admin) {
+    actions.textContent = '—';
+    return row;
+  }
+  actions.classList.add('admin-user-actions');
+  const banned = Boolean(user.banned_at);
+  const actionLabels = [banned ? 'Unban user' : 'Ban user', 'Delete user'];
+  for (const label of actionLabels) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    const deleting = label === 'Delete user';
+    button.className = 'admin-user-action';
+    button.title = label;
+    button.setAttribute('aria-label', `${label}: ${user.name}`);
+    button.innerHTML = deleting ? icons.trash : banned ? icons.unlock : icons.lock;
+    button.addEventListener('click', async () => {
+      const description = deleting
+        ? `Permanently delete ${user.name} and their posts, comments, and account data?`
+        : banned ? `Allow ${user.name} to sign in again?` : `Sign out ${user.name} and block future sign-ins?`;
+      if (!await confirmAction(label, description)) return;
+      const buttons = actions.querySelectorAll('button');
+      buttons.forEach(control => { control.disabled = true; });
+      try {
+        const action = deleting ? 'delete-user' : banned ? 'unban-user' : 'ban-user';
+        await requestJson('/api/admin', { action, id: user.id });
+        if (deleting) row.remove();
+        else row.replaceWith(userRow({ ...user, banned_at: banned ? null : new Date().toISOString() }));
+        resultsStatus.textContent = deleting ? 'User deleted.' : banned ? 'User unbanned.' : 'User banned.';
+      } catch (error) {
+        resultsStatus.textContent = error.message;
+        buttons.forEach(control => { control.disabled = false; });
+      }
+    });
+    actions.append(button);
+  }
+
   return row;
 }
 

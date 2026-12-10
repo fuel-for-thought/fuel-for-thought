@@ -133,18 +133,42 @@ async function start() {
 
   const reportButton = meal => (meal.id ? `<button class="report-button" type="button" data-meal="${meal.id}">Report price</button>` : '');
 
+  const travelModes = new Map([
+    ['Walk', place.walkMinutes],
+    ...transportEstimates(place.distanceM),
+  ]);
+  const directionsModes = new Map([['Walk', 'walking'], ['Bike', 'bicycling'], ['Drive', 'driving'], ['Bus', 'transit']]);
+  let travelMode = 'Walk';
+
   function renderStats() {
     const cheapest = fromPrice(place.meals);
     const from = cheapest !== null ? money(cheapest) : 'Not reported';
     const stats = [
       ['Meals from', from],
-      [`Walk from ${origin.name}`, place.walkMinutes !== null ? `${place.walkMinutes} min` : 'Not mapped yet'],
-      ...transportEstimates(place.distanceM).map(([mode, minutes]) => [`${mode} from ${origin.name}`, `About ${minutes} min`]),
       ['Distance', place.distanceM !== null ? formatMiles(place.distanceM) : place.area === 'On campus' ? 'On campus' : 'Not mapped yet'],
       place.area === 'On campus' ? ['Meal plan', place.mealPlan ? 'Accepted' : 'Not accepted'] : ['Area', place.area],
     ];
     const empty = new Set(['Not reported', 'Not mapped yet']);
-    els.stats.innerHTML = stats.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd${empty.has(value) ? ' class="is-empty"' : ''}>${esc(value)}</dd></div>`).join('');
+    const cards = stats.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd${empty.has(value) ? ' class="is-empty"' : ''}>${esc(value)}</dd></div>`);
+    const minutes = travelModes.get(travelMode);
+    const options = travelModes.size > 1
+      ? `<label><span class="visually-hidden">Travel mode</span><select class="place-travel-select">${[...travelModes.keys()].map(mode =>
+        `<option${mode === travelMode ? ' selected' : ''}>${mode}</option>`).join('')}</select></label>`
+      : '';
+    cards.splice(1, 0, `<div class="place-travel-stat"><dt>From ${esc(origin.name)}</dt>
+      <dd${minutes == null ? ' class="is-empty"' : ''}><span aria-live="polite">${minutes == null ? 'Not mapped yet' : `About ${minutes} min`}</span>${options}</dd></div>`);
+    els.stats.innerHTML = cards.join('');
+    els.stats.querySelector('.place-travel-select')?.addEventListener('change', event => {
+      travelMode = event.target.value;
+      const time = travelModes.get(travelMode);
+      els.stats.querySelector('.place-travel-stat [aria-live]').textContent = `About ${time} min`;
+      const link = els.caption.querySelector('[data-directions]');
+      if (link) link.href = directionsUrl();
+    });
+  }
+
+  function directionsUrl() {
+    return `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}&travelmode=${directionsModes.get(travelMode)}`;
   }
 
   // Long menus are split into sections: one per truck on Food Truck Row ("… from Truck name"),
@@ -257,9 +281,8 @@ async function start() {
       L.marker([origin.lat, origin.lng], { icon: originIcon(), keyboard: false }).bindTooltip(origin.name).addTo(map);
       if (distanceMeters(origin, place) < 4000) map.fitBounds(L.latLngBounds([[place.lat, place.lng], [origin.lat, origin.lng]]), { padding: [40, 40], maxZoom: 18 });
     }
-    const directions = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}&travelmode=walking`;
     const osm = `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=19/${place.lat}/${place.lng}`;
-    els.caption.innerHTML = `<a href="${directions}" target="_blank" rel="noopener">Walking directions</a> · <a href="${osm}" target="_blank" rel="noopener">Open in OpenStreetMap</a>`;
+    els.caption.innerHTML = `<a href="${directionsUrl()}" data-directions target="_blank" rel="noopener">Get directions</a> · <a href="${osm}" target="_blank" rel="noopener">Open in OpenStreetMap</a>`;
   }
 
   // Reporting a price: the button turns into a small form in the same row.

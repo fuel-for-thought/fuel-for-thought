@@ -2,7 +2,7 @@ import { icons } from './icons.js';
 
 let confirmation;
 
-function confirmDelete(subject) {
+export function confirmAction(label, description) {
   if (!confirmation) {
     confirmation = document.createElement('dialog');
     confirmation.className = 'profile-dialog delete-confirmation';
@@ -20,8 +20,8 @@ function confirmDelete(subject) {
   }
   if (confirmation.open) return Promise.resolve(false);
   confirmation.querySelector('#delete-confirmation-description').textContent =
-    `If you delete this ${subject}, it can’t be restored.`;
-  confirmation.querySelector('[value="confirm"]').textContent = `Delete ${subject}`;
+    description;
+  confirmation.querySelector('[value="confirm"]').textContent = label;
   confirmation.returnValue = 'cancel';
   return new Promise(resolve => {
     confirmation.addEventListener('close', () => resolve(confirmation.returnValue === 'confirm'), { once: true });
@@ -37,7 +37,7 @@ export function addTrashButton(container, subject, remove, status) {
   button.setAttribute('aria-label', button.title);
   button.innerHTML = icons.trash;
   button.addEventListener('click', async () => {
-    if (!(await confirmDelete(subject))) return;
+    if (!(await confirmAction(`Delete ${subject}`, `If you delete this ${subject}, it can’t be restored.`))) return;
     button.disabled = true;
     status.textContent = '';
     try {

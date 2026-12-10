@@ -355,4 +355,27 @@ deleteForm.addEventListener('submit', async event => {
   }
 });
 
+const passwordForm = document.querySelector('#profile-change-password');
+passwordForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const { currentPassword, newPassword, confirmation } = Object.fromEntries(new FormData(passwordForm));
+  const feedback = document.querySelector('#change-password-status');
+  if (newPassword !== confirmation) {
+    feedback.textContent = 'The new passwords don’t match.';
+    return;
+  }
+  const button = event.submitter;
+  button.disabled = true;
+  feedback.textContent = 'Updating password…';
+  try {
+    await request('/api/profile', { action: 'change-password', currentPassword, newPassword });
+    passwordForm.reset();
+    feedback.textContent = 'Password updated.';
+  } catch (error) {
+    feedback.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
 loadProfile();
