@@ -30,8 +30,8 @@ export async function getJson(url) {
   return data;
 }
 
-// Most items have a photo of their kind of dish (from /api/restaurants: the team's own photos or a
-// freely licensed Wikimedia Commons photo). Everything else gets a tinted tile with an icon.
+// Most items have a photo of their kind of dish (from /api/restaurants: a real, freely licensed
+// Wikimedia Commons photo). Everything else gets a tinted tile with an icon.
 // A photo that fails to load is removed, so the card falls back to its text.
 const TONES = ['sage', 'sand', 'coral', 'sky'];
 const tone = text => TONES[[...String(text)].reduce((sum, character) => sum + character.codePointAt(0), 0) % TONES.length];
@@ -39,7 +39,7 @@ const tone = text => TONES[[...String(text)].reduce((sum, character) => sum + ch
 export const photoCredit = photo => (photo?.credit ? `Photo: ${photo.credit.author}, ${photo.credit.license}, via Wikimedia Commons` : '');
 
 export function mealVisual(meal, place) {
-  const src = meal.photo?.src || (meal.image ? `/images/meals/${meal.image}.jpg` : null);
+  const src = meal.photo?.src || null;
   if (src && safePhoto(src)) {
     const credit = photoCredit(meal.photo);
     return { photo: `<div class="meal-photo"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" width="452" height="302"${credit ? ` title="${esc(credit)}"` : ''} referrerpolicy="no-referrer" onerror="this.parentElement.remove()"></div>` };

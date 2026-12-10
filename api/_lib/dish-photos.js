@@ -6,7 +6,7 @@
 // the place page and /photo-credits credit them, as the licenses require.
 //
 // Images load from Wikimedia (Special:FilePath picks a ready-made thumbnail), so nothing is copied here.
-// The three photos in public/images/meals (plate lunch, poke bowl, tofu bowl) are the team's own.
+// Every picture is a real photo: no AI-generated images.
 
 const commons = (file, author, license) => ({ file, author, license });
 
@@ -101,15 +101,12 @@ export const DISH_PHOTOS = {
   macarons: commons('French macaroons.jpg', 'Shisma', 'CC0'),
 };
 
-// The team's own photos in public/images/meals/<name>.jpg.
-export const LOCAL_PHOTOS = ['plate-lunch', 'poke-bowl', 'tofu-bowl'];
-
 // Which kind of dish an item is, from its name. The first rule that matches wins, so specific
 // dishes come before general ones ("katsu curry" before "katsu", "veggie burger" before "burger").
 const RULES = [
   [/ahi burger|fish burger/, null],
   [/musubi/, 'musubi'],
-  [/brown rice and salad/, 'plate-lunch'],
+  [/brown rice and salad/, 'hawaiian-plate'],
   [/hamburger steak|veek loco/, 'loco-moco'],
   [/value cheeseburger/, 'veggie-burger'],
   [/omurice/, 'omurice'],
@@ -123,8 +120,7 @@ const RULES = [
   [/garlic shrimp/, 'garlic-shrimp'],
   [/lau ?lau|hawaiian plate/, 'laulau'],
   [/kalua|lomi salmon|opihi|pastele/, 'hawaiian-plate'],
-  [/vegan poke/, 'tofu-bowl'],
-  [/poke bowl|creation bowl|poke and rice|combination bowl/, 'poke-bowl'],
+  [/vegan poke/, 'tofu'],
   [/poke/, 'poke'],
   [/orange chicken|sweetfire|beijing beef|kung pao|mandarin chicken|black pepper chicken|string bean chicken|mushroom chicken|broccoli beef|honey walnut|shanghai angus/, 'orange-chicken'],
   [/chow mein|chow funn|fried long rice/, 'chow-mein'],
@@ -201,7 +197,7 @@ const RULES = [
   [/steak|short rib|roast meat/, 'steak'],
   [/teriyaki|teri beef/, 'teriyaki'],
   [/chips/, 'chips'],
-  [/plate/, 'plate-lunch'],
+  [/plate/, 'hawaiian-plate'],
 ];
 
 // A rule with a null key means "no photo fits" (an ahi burger isn't a beef burger).
@@ -212,12 +208,11 @@ export function dishFor(name) {
 
 const filePath = file => file.replace(/ /g, '_');
 
-// The picture for a menu item: a team photo named in the data (`image`), else the dish-type photo,
+// The picture for a menu item: the dish type named in the data (`image`), else the one its name matches,
 // else null (the page shows an icon instead).
 export function photoFor(meal) {
   const key = meal.image || dishFor(meal.name);
   if (!key) return null;
-  if (LOCAL_PHOTOS.includes(key)) return { src: `/images/meals/${key}.jpg`, credit: null };
   const photo = DISH_PHOTOS[key];
   if (!photo) return null;
   const encoded = encodeURIComponent(filePath(photo.file));

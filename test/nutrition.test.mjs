@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RESTAURANTS } from '../api/_lib/places-data.js';
 import { ESTIMATES, OFFICIAL, nutritionFor } from '../api/_lib/nutrition.js';
-import { DISH_PHOTOS, LOCAL_PHOTOS, dishFor, photoFor } from '../api/_lib/dish-photos.js';
+import { DISH_PHOTOS, dishFor, photoFor } from '../api/_lib/dish-photos.js';
 import { byNutritionGoal, fitsNutrition, goalFilters } from '../public/goal-filters.js';
 
 const items = RESTAURANTS.flatMap(place => place.meals.map(meal => ({ place, meal })));
@@ -40,7 +40,7 @@ test('dish photos: every rule points at a real photo, and most items get one', (
   for (const { meal } of items) {
     const key = meal.image || dishFor(meal.name);
     if (!key) continue;
-    assert.ok(DISH_PHOTOS[key] || LOCAL_PHOTOS.includes(key), `${meal.name} maps to unknown photo ${key}`);
+    assert.ok(DISH_PHOTOS[key], `${meal.name} maps to unknown photo ${key}`);
     withPhoto += 1;
   }
   assert.ok(withPhoto / items.length > 0.8, `only ${withPhoto} of ${items.length} items have a photo`);
@@ -50,8 +50,9 @@ test('dish photos: every rule points at a real photo, and most items get one', (
   }
 });
 
-test('photoFor: team photos stay local, the rest link to Wikimedia Commons with a credit', () => {
-  assert.deepEqual(photoFor({ name: 'BBQ chicken plate', image: 'plate-lunch' }), { src: '/images/meals/plate-lunch.jpg', credit: null });
+test('photoFor: every photo links to Wikimedia Commons with a credit', () => {
+  assert.match(photoFor({ name: 'BBQ chicken plate', image: 'hawaiian-plate' }).src, /^https:\/\/commons\.wikimedia\.org\//);
+  assert.match(photoFor({ name: 'Poke bowl' }).src, /Ahi_poke/);
   const musubi = photoFor({ name: 'Spam musubi', image: null });
   assert.equal(musubi.src, 'https://commons.wikimedia.org/wiki/Special:FilePath/Spam_musubi_001.jpg?width=640');
   assert.deepEqual(musubi.credit, { author: 'Ocdp', license: 'CC0', url: 'https://commons.wikimedia.org/wiki/File:Spam_musubi_001.jpg' });
