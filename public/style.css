@@ -1077,3 +1077,9 @@ body:has(.auth-dialog[open]) { overflow: hidden; }
 .admin-outcome { margin: 0 0 6px; font-weight: 700; color: #276749; }
 .admin-hint, .admin-action-status { margin: 4px 0 0; font-size: .85rem; }
 .admin-action-status:empty { display: none; }
+
+/* Four menu links still fit on the smallest phones. */
+@media (max-width: 380px) {
+  .nav-links a { padding: 10px 8px 12px; font-size: .92rem; }
+  .nav-links a[aria-current]::after { left: 8px; right: 8px; }
+}

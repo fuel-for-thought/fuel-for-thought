@@ -12,7 +12,7 @@ const posts = [
   ['DC', 'dorm_chef', '2 days ago', 'Puck’s Alley Market', 4, 'Half a rotisserie chicken for $7 covers two meals. Pair it with brown rice for a study night.', ['High protein', 'Budget'], 19],
   ['LW', 'leiwalks', '3 days ago', 'Paradise Palms Café', 4, 'The parfait is my favorite low-calorie option on upper campus. Go before class to avoid the lunch line.', ['Low calorie'], 7],
 ];
-const tabs = [['Find food', '/find-food'], ['Community', '/community'], ['My goals', '/my-goals']];
+const tabs = [['Find food', '/find-food'], ['Community', '/community'], ['My goals', '/my-goals'], ['Contact us', '/contact']];
 const filters = REVIEW_TAGS;
 const detail = index => '/place-' + (index + 1);
 const link = (label, href) => `<a href="${href}">${label}</a>`;
