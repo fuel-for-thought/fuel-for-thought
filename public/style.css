@@ -415,13 +415,12 @@ body:has(.auth-dialog[open]) { overflow: hidden; }
 .nearby-list { margin: 8px 0 0; padding: 0; list-style: none; font-size: .9rem; }
 .nearby-list li { padding: 6px 0; border-bottom: 1px solid #f0e9dc; }
 .nearby-list small { display: inline; margin-left: 6px; }
-.fft-pin.leaflet-div-icon, .fft-origin.leaflet-div-icon, .fft-you.leaflet-div-icon { border: 0; background: none; }
+.fft-pin.leaflet-div-icon, .fft-origin.leaflet-div-icon { border: 0; background: none; }
 .fft-pin span { display: grid; place-items: center; width: 36px; height: 36px; border: 2.5px solid var(--forest); border-radius: 50% 50% 50% 0; background: var(--gold-deep); box-shadow: 0 3px 8px rgb(0 0 0 / 28%); transform: rotate(-45deg); }
 .fft-pin b { color: var(--forest-ink); font-size: .85rem; transform: rotate(45deg); }
 .fft-pin .icon { width: 18px; height: 18px; color: var(--forest-ink); transform: rotate(45deg); }
 .fft-pin.is-active span { background: #fff4cf; outline: 3px solid var(--gold-deep); }
 .fft-origin span { display: grid; place-items: center; width: 40px; height: 40px; border: 3px solid #fff; border-radius: 50%; background: var(--forest); color: var(--gold); font-size: .75rem; font-weight: 800; box-shadow: 0 2px 8px rgb(0 0 0 / 30%); }
-.fft-you span { display: block; width: 20px; height: 20px; border: 3px solid #fff; border-radius: 50%; background: #2f74d0; box-shadow: 0 0 0 7px rgb(47 116 208 / 25%); }
 .food-map .leaflet-popup-content, .live-map .leaflet-popup-content { margin: 12px 14px; font: inherit; font-size: .9rem; line-height: 1.45; }
 .popup-title { display: block; margin-bottom: 4px; color: var(--forest-ink); font-size: 1rem; }
 .popup-list { margin: 0; padding: 0; list-style: none; }
