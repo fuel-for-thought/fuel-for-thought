@@ -241,13 +241,18 @@ function start() {
       const photo = meal.photo?.src && /^https:\/\/commons\.wikimedia\.org\//.test(meal.photo.src) ? meal.photo.src : null;
       const reasons = pickReasons(pick, { goals, filters: [...state.filters] });
       const price = meal.price !== null ? money(meal.price) : meal.priceNote || 'Price not listed';
-      const facts = meal.nutrition ? nutritionShort(meal.nutrition) + (meal.nutrition.basis === 'estimate' ? ' (est.)' : '') : '';
+      const n = meal.nutrition;
+      const macros = n ? `<dl class="generator-macros" aria-label="Nutrition per serving${n.basis === 'estimate' ? ', estimated' : ''}">
+          ${[['Calories', n.calories.toLocaleString('en-US'), ''], ['Protein', n.protein, 'g'], ['Carbs', n.carbs, 'g'], ['Fat', n.fat, 'g']]
+            .map(([label, value, unit]) => `<div><dt>${label}</dt><dd>${esc(value)}${unit ? `<span> ${unit}</span>` : ''}</dd></div>`).join('')}
+        </dl>${n.basis === 'estimate' ? '<p class="generator-note">Estimated for a typical serving.</p>' : ''}` : '<p class="generator-note">Nutrition isn’t listed for this item yet.</p>';
       panel.innerHTML = `${photo ? `<div class="generator-photo"><img src="${esc(photo)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.remove()"></div>` : ''}
         <div class="generator-body">
           <p class="generator-eyebrow">${icons.dice} Your generated meal</p>
           <h2>${esc(meal.name)}</h2>
           <p class="generator-place"><a href="${placeUrl(place.slug)}">${esc(place.name)}</a> · ${esc(shortWhere(place))}<span class="spot-status${hours.open ? ' is-open' : ''}">${esc(hours.label)}</span></p>
-          <p class="generator-facts"><strong class="${meal.price === null ? 'is-missing' : ''}">${esc(price)}</strong>${facts ? `<span>${esc(facts)}</span>` : ''}</p>
+          <p class="generator-facts"><strong class="${meal.price === null ? 'is-missing' : ''}">${esc(price)}</strong></p>
+          ${macros}
           ${reasons.length ? `<ul class="generator-reasons" aria-label="Why this meal">${reasons.map(reason => `<li>${esc(reason)}</li>`).join('')}</ul>` : ''}
           <div class="generator-actions">
             <button class="button" type="button" data-generator="again">${icons.refresh}<span>Generate another</span></button>
