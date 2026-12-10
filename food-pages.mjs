@@ -29,6 +29,8 @@ export const foodPage = `<section class="food-hero">
       <div class="chips" role="group" aria-label="Filter places">
         ${chips.map(([key, icon, label]) => `<button class="chip" type="button" data-filter="${key}" aria-pressed="false">${icon}<span>${label}</span></button>`).join('\n        ')}
       </div>
+      <div class="food-actions">
+      <button class="generate-button" id="generate-meal" type="button" aria-controls="meal-generator">${icons.dice}<span>Generate a meal</span></button>
       <label class="sort-select">
         <span class="visually-hidden">Sort places</span>
         <select id="food-sort">
@@ -40,11 +42,13 @@ export const foodPage = `<section class="food-hero">
           <option value="name">Name: A to Z</option>
         </select>
       </label>
+      </div>
     </div>
   </div>
 </section>
 <section class="food-results" aria-labelledby="results-heading">
   <div class="wrap">
+    <section class="meal-generator" id="meal-generator" aria-label="Generated meal" tabindex="-1" hidden></section>
     <div class="goals-banner" id="goals-banner" role="status" hidden></div>
     <div class="results-head">
       <h2 id="results-heading">Places to eat on and near campus</h2>

@@ -5,6 +5,7 @@ import { distanceMeters, hasPoint, transportEstimates, WALKABLE_MINUTES, withWal
 import { byNutritionGoal, fitsNutrition, goalFilters } from './goal-filters.js';
 import { icons } from './icons.js';
 import { fromPrice, isMealItem } from './prices.js';
+import { mealPool, pickKey, pickMeal, pickReasons } from './meal-generator.js';
 import { L, createMap, esc, getJson, money, nutritionShort, originIcon, pinIcon, placeUrl, reduceMotion, safeUrl, shortWhere, youIcon } from './food-common.js';
 
 const grid = document.querySelector('#meal-grid');
@@ -31,6 +32,8 @@ function start() {
     nearbyList: $('#nearby-list'),
     nearbyCredit: $('#nearby-credit'),
     goalsBanner: $('#goals-banner'),
+    generate: $('#generate-meal'),
+    generator: $('#meal-generator'),
   };
   const state = {
     places: [],
@@ -49,6 +52,7 @@ function start() {
     credited: new Set(),
     goals: null,
     goalsOn: true,
+    recentPicks: [],
   };
 
   // ---------- Searching, filtering and sorting ----------
@@ -215,6 +219,56 @@ function start() {
     const filtered = state.query || state.filters.size || (state.goalsOn && state.goals?.active);
     els.status.textContent = !cards.length ? 'No places match'
       : filtered ? `Showing ${cards.length} of ${state.places.length} places` : `${state.places.length} places on and near campus`;
+  }
+
+  // ---------- Generate a meal ----------
+
+  // Picks one real menu item from the places on screen (search, chips and goals all apply) and shows
+  // it above the results, with "Generate another" for a new pick.
+  function generateMeal() {
+    const goals = activeGoals();
+    const pick = pickMeal(mealPool(visiblePlaces()), { goals, recent: state.recentPicks });
+    const panel = els.generator;
+    panel.hidden = false;
+    if (!pick) {
+      panel.innerHTML = `<div class="generator-body"><p class="generator-eyebrow">${icons.dice} Generate a meal</p>
+        <h2>No meals match right now</h2>
+        <p>Try removing a filter or clearing your search, then generate again.</p>
+        <div class="generator-actions"><button class="text-button" type="button" data-generator="close">Close</button></div></div>`;
+    } else {
+      state.recentPicks = [...state.recentPicks, pickKey(pick)].slice(-12);
+      const { meal, place, hours } = pick;
+      const photo = meal.photo?.src && /^https:\/\/commons\.wikimedia\.org\//.test(meal.photo.src) ? meal.photo.src : null;
+      const reasons = pickReasons(pick, { goals, filters: [...state.filters] });
+      const price = meal.price !== null ? money(meal.price) : meal.priceNote || 'Price not listed';
+      const facts = meal.nutrition ? nutritionShort(meal.nutrition) + (meal.nutrition.basis === 'estimate' ? ' (est.)' : '') : '';
+      panel.innerHTML = `${photo ? `<div class="generator-photo"><img src="${esc(photo)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.remove()"></div>` : ''}
+        <div class="generator-body">
+          <p class="generator-eyebrow">${icons.dice} Your generated meal</p>
+          <h2>${esc(meal.name)}</h2>
+          <p class="generator-place"><a href="${placeUrl(place.slug)}">${esc(place.name)}</a> · ${esc(shortWhere(place))}<span class="spot-status${hours.open ? ' is-open' : ''}">${esc(hours.label)}</span></p>
+          <p class="generator-facts"><strong class="${meal.price === null ? 'is-missing' : ''}">${esc(price)}</strong>${facts ? `<span>${esc(facts)}</span>` : ''}</p>
+          ${reasons.length ? `<ul class="generator-reasons" aria-label="Why this meal">${reasons.map(reason => `<li>${esc(reason)}</li>`).join('')}</ul>` : ''}
+          <div class="generator-actions">
+            <button class="button" type="button" data-generator="again">${icons.refresh}<span>Generate another</span></button>
+            <a class="pill-button" href="${placeUrl(place.slug)}">See the menu</a>
+            <button class="text-button" type="button" data-generator="close">Close</button>
+          </div>
+        </div>`;
+    }
+    els.generate.setAttribute('aria-expanded', 'true');
+    panel.classList.remove('is-new');
+    void panel.offsetWidth; // restart the fade-in for each new pick
+    if (!reduceMotion()) panel.classList.add('is-new');
+    panel.focus({ preventScroll: true });
+    panel.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'nearest' });
+  }
+
+  function closeGenerator() {
+    els.generator.hidden = true;
+    els.generator.replaceChildren();
+    els.generate.setAttribute('aria-expanded', 'false');
+    els.generate.focus();
   }
 
   function renderGoalsBanner() {
@@ -483,6 +537,16 @@ function start() {
     state.sort = els.sort.value;
     saveToUrl();
     renderMeals();
+  });
+  els.generate.setAttribute('aria-expanded', 'false');
+  els.generate.addEventListener('click', () => {
+    if (!state.places.length) return;
+    generateMeal();
+  });
+  els.generator.addEventListener('click', event => {
+    const action = event.target.closest('[data-generator]')?.dataset.generator;
+    if (action === 'again') generateMeal();
+    if (action === 'close') closeGenerator();
   });
   els.goalsBanner.addEventListener('click', event => {
     const button = event.target.closest('[data-goals]');
