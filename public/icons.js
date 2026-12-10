@@ -4,6 +4,8 @@ const svg = (paths, label = '') => `<svg class="icon" viewBox="0 0 24 24" width=
 export const icons = {
   flag: svg('<path d="M5 21V4m0 1c5-4 9 4 14 0v10c-5 4-9-4-14 0"/>'),
   message: svg('<path d="M21 11.5a7.5 7.5 0 0 1-7.5 7.5H8l-5 3v-7a7.5 7.5 0 0 1 7.5-11h3a7.5 7.5 0 0 1 7.5 7.5Z"/>'),
+  lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4M12 15v2"/>'),
+  unlock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2M12 15v2"/>'),
   trash: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v6M14 10v6"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   thumbsUp: svg('<path d="M7 10.5v10M7 10.5l4-7.5a2.2 2.2 0 0 1 2.6 2.6L12.8 9h5.4a2 2 0 0 1 2 2.4l-1.4 7.2a2 2 0 0 1-2 1.6H7M7 10.5H4.5v10H7"/>'),

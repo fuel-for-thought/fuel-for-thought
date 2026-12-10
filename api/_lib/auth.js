@@ -35,10 +35,13 @@ function readCookie(request) {
 
 export async function startSession(request, response, userId) {
   const token = randomBytes(32).toString('base64url');
-  await db().query(
-    `INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + make_interval(days => $3))`,
+  const session = await db().query(
+    `INSERT INTO sessions (token_hash, user_id, expires_at)
+     SELECT $1, id, now() + make_interval(days => $3)
+     FROM users WHERE id = $2 AND banned_at IS NULL FOR SHARE`,
     [tokenHash(token), userId, SESSION_DAYS],
   );
+  if (!session.rowCount) throw httpError(403, 'This account is unavailable.');
   response.setHeader('Set-Cookie', cookieHeader(request, token, SESSION_DAYS * 86400));
 }
 
@@ -59,7 +62,7 @@ export async function currentUser(request) {
   const { rows } = await db().query(
     `SELECT users.id, users.name, users.email FROM sessions
      JOIN users ON users.id = sessions.user_id
-     WHERE sessions.token_hash = $1 AND sessions.expires_at > now()`,
+     WHERE sessions.token_hash = $1 AND sessions.expires_at > now() AND users.banned_at IS NULL`,
     [tokenHash(token)],
   );
   return rows[0] || null;
