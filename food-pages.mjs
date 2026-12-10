@@ -88,6 +88,7 @@ export const placePage = `<header class="banner place-hero">
     <a class="back-results" href="/find-food">Back to Find food</a>
     <h1 id="place-name">Loading place…</h1>
     <p id="place-sub"></p>
+    <button class="report-button" id="save-place" type="button" hidden>Save place</button>
   </div>
 </header>
 <div class="wrap content">

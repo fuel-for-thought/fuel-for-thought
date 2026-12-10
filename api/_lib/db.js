@@ -23,6 +23,7 @@ export function ensureSchema() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
     ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT false;
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -40,6 +41,29 @@ export function ensureSchema() {
       body TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    ALTER TABLE posts ADD COLUMN IF NOT EXISTS review JSONB;
+    ALTER TABLE posts ADD COLUMN IF NOT EXISTS photos JSONB NOT NULL DEFAULT '[]'::jsonb;
+    CREATE TABLE IF NOT EXISTS post_helpful_votes (
+      post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      PRIMARY KEY (post_id, user_id)
+    );
+    CREATE TABLE IF NOT EXISTS post_comments (
+      id SERIAL PRIMARY KEY,
+      post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+      author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      body TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS post_comments_post_idx ON post_comments (post_id, id);
+    CREATE INDEX IF NOT EXISTS post_comments_author_idx ON post_comments (author_id, created_at DESC, id DESC);
+    CREATE TABLE IF NOT EXISTS post_drafts (
+      id SERIAL PRIMARY KEY,
+      author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      fields JSONB NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS post_drafts_author_updated_idx ON post_drafts (author_id, updated_at DESC);
     CREATE TABLE IF NOT EXISTS saved_posts (
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
@@ -79,6 +103,18 @@ export function ensureSchema() {
       price_checked DATE,
       sort INTEGER NOT NULL DEFAULT 0,
       UNIQUE (restaurant_id, name)
+    );
+    CREATE TABLE IF NOT EXISTS saved_restaurants (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      restaurant_id INTEGER NOT NULL REFERENCES restaurants(id) ON DELETE CASCADE,
+      saved_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (user_id, restaurant_id)
+    );
+    CREATE TABLE IF NOT EXISTS saved_meals (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      meal_id INTEGER NOT NULL REFERENCES meals(id) ON DELETE CASCADE,
+      saved_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (user_id, meal_id)
     );
     CREATE TABLE IF NOT EXISTS meal_prices (
       id SERIAL PRIMARY KEY,

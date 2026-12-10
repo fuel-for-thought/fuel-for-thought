@@ -16,8 +16,12 @@ export function distanceMeters(a, b) {
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+export function estimateTripMinutes(meters, metersPerMinute) {
+  return Math.max(1, Math.round((meters * ROUTE_FACTOR) / metersPerMinute));
+}
+
 export function walkMinutes(meters) {
-  return Math.max(1, Math.round((meters * ROUTE_FACTOR) / WALK_METERS_PER_MINUTE));
+  return estimateTripMinutes(meters, WALK_METERS_PER_MINUTE);
 }
 
 export const hasPoint = place => Number.isFinite(place?.lat) && Number.isFinite(place?.lng);

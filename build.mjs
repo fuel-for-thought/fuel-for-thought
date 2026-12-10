@@ -1,3 +1,5 @@
+import { MAX_PHOTO_BYTES, MAX_POST_PHOTOS } from './public/post-photo-rules.js';
+import { REVIEW_TAGS, TRAVEL_MODES } from './public/review-data.js';
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { goals, pokeDetails } from './milestone-pages.mjs';
 import { foodPage, placePage } from './food-pages.mjs';
@@ -11,7 +13,7 @@ const posts = [
   ['LW', 'leiwalks', '3 days ago', 'Paradise Palms Café', 4, 'The parfait is my favorite low-calorie option on upper campus. Go before class to avoid the lunch line.', ['Low calorie'], 7],
 ];
 const tabs = [['Find food', '/find-food'], ['Community', '/community'], ['My goals', '/my-goals']];
-const filters = ['Budget', 'High protein', 'Low calorie', 'Vegan'];
+const filters = REVIEW_TAGS;
 const detail = index => '/place-' + (index + 1);
 const link = (label, href) => `<a href="${href}">${label}</a>`;
 const card = ([initials, user, time, place, rating, note, tags, helpful], index) => `
@@ -24,18 +26,87 @@ const card = ([initials, user, time, place, rating, note, tags, helpful], index)
   <a class="helpful" href="/sign-in">${icons.thumbsUp}${helpful} found this helpful</a></div>
 </article>`;
 
-const community = `<div class="columns"><section aria-label="Community posts">
+const photoField = id => `<div class="post-photo-field">
+  <label for="${id}">Photos (optional)</label>
+  <input id="${id}" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple aria-describedby="${id}-help">
+  <small id="${id}-help">Accepted formats are JPG, JPEG, PNG, and WebP. Up to ${MAX_POST_PHOTOS} photos, ${MAX_PHOTO_BYTES / 1_000_000} MB each.</small>
+  <p class="post-photo-status review-hint" role="status"></p>
+  <div class="post-photo-previews"></div>
+</div>`;
+
+const popularPanels = `<section class="panel popular-list" aria-labelledby="popular-places-heading">
+  <h2 id="popular-places-heading">Popular places</h2>
+  <p class="fine">Ranked by average rating from at least two students.</p>
+  <p data-popular-status="places" role="status">Loading popular places…</p>
+  <ol data-popular-list="places"></ol>
+</section>
+<section class="panel popular-list" aria-labelledby="popular-posts-heading">
+  <h2 id="popular-posts-heading">Popular posts</h2>
+  <p class="fine">Ranked by how many other students commented or saved the post.</p>
+  <p data-popular-status="posts" role="status">Loading popular posts…</p>
+  <ol data-popular-list="posts"></ol>
+</section>`;
+
+const community = `<div class="community-layout">
+<aside class="community-popular" aria-label="Popular places and posts" data-popular>${popularPanels}</aside>
+<section class="community-feed" aria-label="Community posts">
   <div class="toolbar"><input id="search" type="search" aria-label="Search posts or places" placeholder="Search posts or places"><button class="button" id="new-post" type="button" aria-expanded="false" aria-controls="post-form">${icons.plus}New post</button></div>
   <div class="filters" aria-label="Filter posts">${filters.map(tag => `<button type="button" aria-pressed="false">${tag}</button>`).join('')}</div>
-  <form id="post-form" class="panel" hidden>
-    <p><label for="post-title">Title</label><br><input id="post-title" name="title" maxlength="120" required></p>
-    <p><label for="post-body">Message</label><br><textarea id="post-body" name="body" maxlength="2000" required></textarea></p>
-    <button class="button" type="submit">Publish post</button>
-    <p id="post-status" role="status"></p>
+  <form id="post-form" class="panel review-form" hidden>
+    <div class="review-heading">
+      <h2>Review a meal</h2>
+      <button class="review-close" type="button" aria-label="Close review form">×</button>
+    </div>
+    <details class="review-drafts" id="review-drafts">
+      <summary>Saved drafts</summary>
+      <p id="review-drafts-status" class="review-hint" role="status"></p>
+      <ul id="review-drafts-list"></ul>
+      <button type="button" class="review-secondary" id="review-new-draft">Start a blank review</button>
+    </details>
+    <div class="review-fields">
+      <div class="review-place-field">
+        <label for="review-place-input">Place</label>
+        <input id="review-place-input" name="place" maxlength="121" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="review-places" aria-expanded="false" placeholder="@Search or type a place" required>
+        <ul id="review-places" class="review-place-options" role="listbox" aria-label="Matching places" hidden></ul>
+      </div>
+      <label>What did you order? <input name="meal" maxlength="120" list="review-meals" placeholder="Choose or type a meal" required></label>
+      <datalist id="review-meals"></datalist>
+    </div>
+    <p id="review-menu-info" class="review-hint" role="status"></p>
+    <fieldset class="review-rating">
+      <legend>Rating</legend>
+      <div class="review-stars">
+        ${[1, 2, 3, 4, 5].map(rating => `<label><input type="radio" name="rating" value="${rating}" aria-label="${rating} ${rating === 1 ? 'star' : 'stars'}" required><span aria-hidden="true">★</span></label>`).join('')}
+      </div>
+    </fieldset>
+    <div class="review-fields review-numbers">
+      <label>Price paid ($) <input name="price" type="number" inputmode="decimal" min="0" max="10000" step="0.01" placeholder="Optional"></label>
+      <label>Calories <input name="calories" type="number" inputmode="numeric" min="0" max="10000" placeholder="Optional"></label>
+      <label>Protein (g) <input name="protein" type="number" inputmode="decimal" min="0" max="1000" step="0.1" placeholder="Optional"></label>
+    </div>
+    <fieldset aria-describedby="review-trip-info">
+      <legend>Travel from Campus Center</legend>
+      <p id="review-trip-info" class="review-hint">Choose a listed place for estimates or enter your own distance and times.</p>
+      <div class="review-fields review-numbers">
+        <label>Distance (mi) <input name="distanceMiles" type="number" inputmode="decimal" min="0" max="100" step="0.1" placeholder="Optional"></label>
+        ${TRAVEL_MODES.map(({ key, label }) => `<label>${label} (min) <input name="${key}" type="number" inputmode="numeric" min="1" max="600" placeholder="Optional"></label>`).join('')}
+      </div>
+    </fieldset>
+    <label>Review <textarea name="body" rows="3" maxlength="2000" placeholder="What was worth ordering? Any tips? (optional)"></textarea></label>
+    ${photoField('review-photos')}
+    <fieldset>
+      <legend>Tags (optional)</legend>
+      <div class="review-tags">${filters.map(tag => `<label><input type="checkbox" name="tags" value="${tag}"> ${tag}</label>`).join('')}</div>
+    </fieldset>
+    <div class="review-actions">
+      <button class="button" type="submit">Publish review</button>
+      <button class="review-secondary" id="review-save-draft" type="button">Save draft</button>
+      <p id="post-status" role="status"></p>
+    </div>
   </form>
   <p id="feed-status" role="status"></p>
   <div id="posts">${posts.map(card).join('')}</div><p id="empty" hidden>No posts match your search.</p>
-</section><aside aria-label="Community resources">
+</section><aside class="community-resources" aria-label="Community resources">
   <section class="panel"><h2>Most helpful this week</h2><ol>
   <li>${link(posts[0][3], detail(0))}<small>from $8, 8 min walk</small></li>
   <li>${link(posts[2][3], detail(2))}<small>from $3, 18 min walk</small></li>
@@ -80,41 +151,142 @@ const authDialog = `<dialog class="auth-dialog" id="auth-dialog" aria-labelledby
 
 const pages = [
   ['', 'Find food near Mānoa', '', foodPage],
+  ['admin', 'Admin', '', `
+  <p id="admin-status" role="status">Checking access…</p>
+  <a id="admin-signin" class="button" href="/sign-in?next=%2Fadmin" hidden>Sign in</a>
+  <div id="admin-workspace" class="panel admin-workspace" hidden>
+    <nav class="admin-nav" aria-label="Admin sections">
+      <a href="/admin">Users</a>
+      <a href="/admin?view=posts">Posts</a>
+      <a href="/admin?view=comments">Comments</a>
+    </nav>
+    <div id="admin-user" hidden></div>
+    <form id="admin-search-form" action="/admin" class="admin-search">
+      <div class="admin-filters">
+        <label id="admin-kind-label" hidden>Activity <select name="kind" disabled><option value="all">Posts and comments</option><option value="posts">Posts only</option><option value="comments">Comments only</option></select></label>
+        <label>Sort by <select name="sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option id="admin-name-sort" value="name">Username A–Z</option></select></label>
+      </div>
+      <label for="admin-search">Search</label>
+      <div class="admin-search-fields">
+        <input id="admin-search" name="q" type="search" maxlength="100">
+        <button class="button" type="submit">Search</button>
+      </div>
+      <input name="view" type="hidden">
+      <input name="user" type="hidden" disabled>
+    </form>
+    <div class="admin-table-scroll" role="region" aria-label="Scrollable admin results" tabindex="0">
+      <table id="admin-table" class="admin-table" aria-label="Admin results">
+        <thead><tr id="admin-table-heading"></tr></thead>
+        <tbody id="admin-results"></tbody>
+      </table>
+    </div>
+    <p id="admin-results-status" role="status"></p>
+    <nav class="admin-pagination" aria-label="Results pages" hidden></nav>
+  </div><script type="module" src="/admin.js"></script>`],
   ['community', 'Community', 'Food finds from other UH students. Sign in to share a food find.', community],
   ['find-food', 'Find food', '', foodPage],
   ['place', 'Place', '', placePage],
+  ['post', 'Community post', '', `<div class="wrap content post-page">
+    <a href="/community">Back to Community</a>
+    <p id="post-page-status" role="status">Loading post…</p>
+    <div class="post-page-layout">
+      <div class="post-page-main">
+        <article id="post-page-card" class="post" hidden></article>
+        <form id="legacy-edit" class="panel review-form" hidden>
+          <h2>Edit post</h2>
+          <label>Title <input name="title" maxlength="120" required></label>
+          <label>Message <textarea name="body" maxlength="2000" rows="4" required></textarea></label>
+          ${photoField('legacy-photos')}
+          <div class="review-actions"><button class="button" type="submit">Save changes</button>
+          <button class="review-secondary" type="button" id="legacy-edit-cancel">Cancel</button></div>
+          <p id="legacy-edit-status" role="status"></p>
+        </form>
+        <section id="post-comments" class="panel" aria-labelledby="post-comments-heading" hidden>
+          <h2 id="post-comments-heading" tabindex="-1">Comments</h2>
+          <p id="post-comment-actions-status" role="status"></p>
+          <p id="comments-empty">No comments yet.</p>
+          <div id="comments-list"></div>
+          <button id="comment-signin" class="button" type="button" hidden>Sign in to comment</button>
+          <form id="comment-form" class="review-form" hidden>
+            <label>Add a comment <textarea name="body" maxlength="2000" rows="3" required></textarea></label>
+            <div class="review-actions"><button class="button" type="submit">Post comment</button><p id="comment-status" role="status"></p></div>
+          </form>
+        </section>
+      </div>
+      <aside id="similar-posts" class="panel similar-posts" aria-labelledby="similar-heading" hidden>
+        <h2 id="similar-heading">See similar</h2>
+        <ul id="similar-list"></ul>
+      </aside>
+      <aside class="post-page-popular" aria-label="Popular places and posts" data-popular hidden>${popularPanels}</aside>
+    </div>
+  </div><script type="module" src="/post.js"></script>`],
   ['photo-credits', 'Photo credits', 'Where the menu photos come from.', photoCredits],
   ['my-goals', 'My goals', 'Tell us your budget, how you want to eat, and how you get around.', goals],
   ['my-profile', 'My profile', '', `
   <p id="profile-status" role="status">Loading your account…</p>
   <div id="profile-guest" hidden><a class="button" href="/sign-in?next=%2Fmy-profile">Sign in</a></div>
   <div id="profile-account" hidden>
-    <div class="columns profile-layout">
-      <section class="profile panel" aria-labelledby="profile-heading">
-        <h2 id="profile-heading">Account details</h2>
-        <div class="profile-identity">
-          <span class="avatar" id="profile-initials" aria-hidden="true"></span>
-          <dl><dt>UH email</dt><dd id="profile-email"></dd></dl>
-        </div>
-        <form id="profile-edit" class="profile-form">
-          <label for="profile-name">Username</label>
-          <input id="profile-name" name="username" autocomplete="nickname" required maxlength="80">
-          <label for="profile-picture">Profile picture</label>
-          <input id="profile-picture" name="picture" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-picture-help">
-          <small id="profile-picture-help">JPEG, PNG, or WebP up to 10 MB.</small>
-          <button class="button" type="submit">Save changes</button>
-          <p class="form-status" id="profile-edit-status" role="status"></p>
-        </form>
-        <a href="/my-goals">View my goals</a>
-      </section>
-      <section class="panel profile-saved" aria-labelledby="profile-saved-heading">
-        <h2 id="profile-saved-heading">Saved posts</h2>
-        <p id="profile-saved-status" role="status">Loading saved posts…</p>
-        <div id="profile-saved-posts"></div>
-        <a href="/community">Browse Community</a>
-      </section>
+    <div class="profile-layout">
+      <nav class="panel profile-options" aria-label="Profile options">
+        <a href="#account">Account</a>
+        <a href="#posts">My posts</a>
+        <a href="#comments">My comments</a>
+        <a href="#drafts">Drafts</a>
+        <a href="#saved">Saved</a>
+        <a href="#goals">My goals</a>
+        <a id="profile-admin-link" href="/admin" hidden>Admin</a>
+      </nav>
+      <div class="profile-content">
+        <section id="account" class="profile panel" data-profile-section aria-labelledby="profile-heading">
+          <h2 id="profile-heading">Account details</h2>
+          <div class="profile-identity">
+            <span class="avatar" id="profile-initials" aria-hidden="true"></span>
+            <dl><dt>UH email</dt><dd id="profile-email"></dd></dl>
+          </div>
+          <form id="profile-edit" class="profile-form">
+            <label for="profile-name">Username</label>
+            <input id="profile-name" name="username" autocomplete="nickname" required maxlength="80">
+            <label for="profile-picture">Profile picture</label>
+            <input id="profile-picture" name="picture" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-picture-help">
+            <small id="profile-picture-help">JPEG, PNG, or WebP up to 10 MB.</small>
+            <button class="button" type="submit">Save changes</button>
+            <p class="form-status" id="profile-edit-status" role="status"></p>
+          </form>
+          <button class="profile-delete-link" id="profile-open-delete" type="button">Delete my account</button>
+        </section>
+        <section id="posts" class="panel profile-posts" data-profile-section aria-labelledby="profile-own-heading" hidden>
+          <h2 id="profile-own-heading" tabindex="-1">My posts</h2>
+          <p id="profile-own-status" role="status">Loading your posts…</p>
+          <div id="profile-own-posts"></div>
+        </section>
+        <section id="comments" class="panel profile-posts" data-profile-section aria-labelledby="profile-comments-heading" hidden>
+          <h2 id="profile-comments-heading" tabindex="-1">My comments</h2>
+          <p id="profile-comments-status" role="status">Loading your comments…</p>
+          <div id="profile-comments-list"></div>
+        </section>
+        <section id="drafts" class="panel profile-posts" data-profile-section hidden>
+          <h2>Drafts</h2>
+          <p id="profile-drafts-status" role="status">Loading drafts…</p>
+          <div id="profile-drafts-list"></div>
+        </section>
+        <section id="saved" class="panel profile-posts" data-profile-section hidden>
+          <h2>Saved</h2>
+          <h3>Posts</h3>
+          <p id="profile-saved-status" role="status">Loading saved posts…</p>
+          <div id="profile-saved-posts"></div>
+          <h3>Meals and places</h3>
+          <p id="profile-food-status" role="status">Loading saved meals and places…</p>
+          <div id="profile-food-list"></div>
+          <a href="/find-food">Find meals and places</a>
+        </section>
+        <section id="goals" class="panel profile-posts" data-profile-section hidden>
+          <h2>My goals</h2>
+          <p id="profile-goals-status" role="status">Loading your goals…</p>
+          <dl id="profile-goals-summary" class="profile-goals-summary"></dl>
+          <a class="button" href="/my-goals">Edit goals</a>
+        </section>
+      </div>
     </div>
-    <button class="profile-delete-link" id="profile-open-delete" type="button">Delete my account</button>
     <dialog class="profile-dialog" id="profile-delete-dialog" aria-labelledby="profile-delete-heading">
       <h2 id="profile-delete-heading">Delete your account?</h2>
       <p>This permanently removes your account, goals, posts, and bookmarks.</p>
@@ -144,7 +316,7 @@ const pages = [
 ];
 
 // Pages without the blue title banner build their own top section.
-const bare = new Set(['', 'find-food', 'place']);
+const bare = new Set(['', 'find-food', 'place', 'post']);
 const maps = new Set(['', 'find-food', 'place']);
 const pageScripts = { '': '/food.js', 'find-food': '/food.js', place: '/place.js', 'my-goals': '/goals.js' };
 const current = (href, slug) => href === '/' + slug || (href === '/find-food' && slug === '');
@@ -154,7 +326,7 @@ const header = slug => `<header class="site-nav"><nav class="wrap nav-inner" ari
 <span class="brand-tag">UH Mānoa</span>
 <div class="nav-links">${tabs.map(([label, href]) => `<a href="${href}"${current(href, slug) ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</div>
 <div class="nav-icons">
-<a class="nav-icon" href="/my-profile" aria-label="Saved posts" title="Saved posts">${icons.bookmark}</a>
+<a class="nav-icon" href="/my-profile#saved" aria-label="Saved posts" title="Saved posts">${icons.bookmark}</a>
 <a class="signin" id="auth-nav" href="/sign-in">${icons.user}<span>Sign in</span></a>
 </div>
 </nav></header>`;

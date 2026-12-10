@@ -36,6 +36,17 @@ See [docs/places.md](docs/places.md) for data sources, adding places, the API ro
 
 ## Deploy
 
-Import this repository in Vercel and deploy the main branch. The checked-in Vercel configuration runs the build, publishes `dist`, and enables extensionless URLs. Connect a Postgres database so `DATABASE_URL` is set. Check Find food, a place page, the map and the Community page on the deployed site.
+Import this repository in Vercel and deploy the main branch. The checked-in Vercel configuration runs the build, publishes `dist`, and enables extensionless URLs. Connect Postgres through the project’s Vercel Marketplace integration or add `DATABASE_URL` under Project Settings → Environment Variables. Set it for **Preview** and **Production** as needed, then redeploy. Use a separate database for Preview when testing writes. The connection role needs permission to create and update the app’s tables. The first API calls initialize the schema.
+
+On the deployed URL, check that `/api/restaurants` returns `"source":"database"`. Use a test account to publish and reload a review to check database writes.
+
+Admin access is granted in the database after an intended admin account exists. From a trusted SQL console, verify the account and set its role using its numeric user ID:
+
+```sql
+SELECT id, email, is_admin FROM users WHERE email = 'admin-email@hawaii.edu';
+UPDATE users SET is_admin = true WHERE id = 123;
+```
+
+Replace `123` with the verified ID. Then sign in and open `/admin`. Local accounts and roles live in the local database.
 
 See the [Milestone 1 checklist](docs/m1-checklist.md) for project tracking and links.

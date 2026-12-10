@@ -1,5 +1,7 @@
 // Place page: /place?slug=… shows one place's menu, prices, hours and map, and lets
 // signed-in students report what they paid.
+import { openAuth } from './auth-form.js';
+import { requestJson } from './json-request.js';
 import { distanceMeters, formatMiles, hasPoint } from './geo.js';
 import { L, createMap, esc, getJson, money, nutritionLong, originIcon, photoCredit, pinIcon, reduceMotion, safeUrl } from './food-common.js';
 import { fromPrice, isMealItem, SNACK_TAG } from './prices.js';
@@ -22,6 +24,7 @@ async function start() {
   const $ = selector => document.querySelector(selector);
   const els = {
     sub: $('#place-sub'),
+    savePlace: $('#save-place'),
     status: $('#place-status'),
     body: $('#place-body'),
     stats: $('#place-stats'),
@@ -54,6 +57,48 @@ async function start() {
     return problem(error.status === 404 ? 'We couldn’t find that place. It may have been removed or renamed.' : 'This place couldn’t load right now. Try refreshing the page.');
   }
   const { restaurant: place, origin } = data;
+  const savedFood = { place: new Set(), meal: new Set() };
+
+  function showBookmark(button, kind, id) {
+    const saved = savedFood[kind].has(id);
+    button.setAttribute('aria-pressed', String(saved));
+    button.textContent = saved ? `Saved ${kind}` : `Save ${kind}`;
+  }
+
+  async function refreshBookmarks() {
+    try {
+      const { places, meals } = await requestJson('/api/saved-food');
+      savedFood.place = new Set(places.map(item => item.id));
+      savedFood.meal = new Set(meals.map(item => item.id));
+      if (place.id) showBookmark(els.savePlace, 'place', place.id);
+      for (const button of els.rows.querySelectorAll('[data-save-meal]')) {
+        showBookmark(button, 'meal', Number(button.dataset.saveMeal));
+      }
+    } catch (error) {
+      if (error.status !== 401) els.status.textContent = error.message;
+    }
+  }
+
+  async function toggleBookmark(button, kind, id) {
+    button.disabled = true;
+    try {
+      const { saved } = await requestJson('/api/saved-food', { kind, id, saved: !savedFood[kind].has(id) });
+      if (saved) savedFood[kind].add(id);
+      else savedFood[kind].delete(id);
+      showBookmark(button, kind, id);
+    } catch (error) {
+      if (error.status === 401) openAuth({ message: 'Sign in to save meals and places.' });
+      else els.status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  if (place.id) {
+    els.savePlace.hidden = false;
+    els.savePlace.setAttribute('aria-pressed', 'false');
+    els.savePlace.addEventListener('click', () => toggleBookmark(els.savePlace, 'place', place.id));
+  }
 
   function priceCell(meal) {
     if (meal.price === null) return `<span class="price-missing">${esc(meal.priceNote || 'Not reported yet')}</span>`;
@@ -123,11 +168,13 @@ async function start() {
   const menuRow = (meal, section) => {
     const name = section.strip ? meal.name.replace(section.strip, '') : meal.name;
     const tags = meal.tags.filter(tag => tag !== section.hideTag);
-    return `<tr data-meal="${meal.id ?? ''}" data-search="${esc([meal.name, ...meal.tags].join(' '))}">
+    return `<tr${meal.id ? ` id="meal-${meal.id}"` : ''} data-meal="${meal.id ?? ''}" data-search="${esc([meal.name, ...meal.tags].join(' '))}">
       <th scope="row"><div class="menu-item">${thumb(meal)}<div>${esc(name)}${tags.length ? `<div>${tags.map(tag => `<span class="tag">${esc(tag)}</span>`).join('')}</div>` : ''}</div></div></th>
       <td class="nutrition-cell">${nutritionCell(meal)}</td>
       <td class="price-cell">${priceCell(meal)}</td>
-      <td class="report-cell">${reportButton(meal)}</td>
+      <td class="report-cell">${reportButton(meal)}
+        ${meal.id ? `<button class="report-button save-meal-button" type="button" data-save-meal="${meal.id}" aria-pressed="${savedFood.meal.has(meal.id)}">${savedFood.meal.has(meal.id) ? 'Saved meal' : 'Save meal'}</button>` : ''}
+      </td>
     </tr>`;
   };
   const menuTable = (section, hideHead) => `<table class="menu-table live-menu">
@@ -300,7 +347,9 @@ async function start() {
 
   els.rows.addEventListener('click', event => {
     const button = event.target.closest('.report-button');
-    if (button) openReport(button);
+    if (button?.dataset.meal) openReport(button);
+    const bookmark = event.target.closest('[data-save-meal]');
+    if (bookmark) toggleBookmark(bookmark, 'meal', Number(bookmark.dataset.saveMeal));
   });
 
   document.title = `${place.name} | Fuel for Thought`;
@@ -310,6 +359,15 @@ async function start() {
   renderMenu();
   renderCredits();
   renderAbout();
+  if (place.id) refreshBookmarks();
+  if (/^#meal-\d+$/.test(location.hash)) {
+    const row = document.getElementById(location.hash.slice(1));
+    if (row) {
+      const group = row.closest('details');
+      if (group) group.open = true;
+      requestAnimationFrame(() => row.scrollIntoView({ block: 'center' }));
+    }
+  }
   els.body.hidden = false;
   try {
     renderMap();

@@ -1,4 +1,5 @@
-import { db } from './_lib/db.js';
+import { requireCleanLanguage } from './_lib/language.js';
+import { db, ensureSchema } from './_lib/db.js';
 import { clearSessionCookie, currentUser, handle, httpError, readJson, send, verifyPassword } from './_lib/auth.js';
 
 const MAX_AVATAR_LENGTH = 180_000;
@@ -31,8 +32,9 @@ export default handle(async (request, response) => {
   if (!user) throw httpError(401, 'Sign in to manage your profile.');
 
   if (request.method === 'GET') {
+    await ensureSchema();
     const { rows } = await db().query(
-      `SELECT posts.id, posts.title, posts.body, users.name AS author_name
+      `SELECT posts.id, posts.title, posts.body, posts.review, posts.created_at, jsonb_array_length(posts.photos) AS photo_count, users.name AS author_name
        FROM saved_posts
        JOIN posts ON posts.id = saved_posts.post_id
        JOIN users ON users.id = posts.author_id
@@ -40,7 +42,21 @@ export default handle(async (request, response) => {
        ORDER BY saved_posts.saved_at DESC, posts.id DESC`,
       [user.id],
     );
-    return send(response, 200, { posts: rows });
+    const { rows: ownPosts } = await db().query(
+      `SELECT id, title, body, review, created_at, jsonb_array_length(photos) AS photo_count, $2::text AS author_name
+       FROM posts
+       WHERE author_id = $1
+       ORDER BY created_at DESC, id DESC`,
+      [user.id, user.name],
+    );
+    const { rows: ownComments } = await db().query(
+      `SELECT post_comments.id, post_id, post_comments.body, post_comments.created_at, posts.title
+       FROM post_comments JOIN posts ON posts.id = post_id
+       WHERE post_comments.author_id = $1
+       ORDER BY post_comments.created_at DESC, post_comments.id DESC`,
+      [user.id],
+    );
+    return send(response, 200, { posts: rows, ownPosts, ownComments });
   }
 
   const input = await readJson(request, MAX_AVATAR_LENGTH + 1024);
@@ -50,9 +66,21 @@ export default handle(async (request, response) => {
     return send(response, 200, { deleted: true });
   }
 
+  if (input?.action === 'delete-post') {
+    const { postId } = input;
+    if (!Number.isInteger(postId) || postId < 1 || postId > 2147483647) {
+      throw httpError(400, 'Choose a valid post.');
+    }
+    const result = await db().query('DELETE FROM posts WHERE id = $1 AND author_id = $2', [postId, user.id]);
+    if (!result.rowCount) throw httpError(404, 'This post is unavailable.');
+    return send(response, 200, { deleted: true });
+  }
+
   if (input?.action !== 'update') throw httpError(400, 'Choose a profile action.');
   const name = typeof input.name === 'string' ? input.name.trim() : '';
   if (!name || name.length > 80) throw httpError(400, 'Enter a username of 1 to 80 characters.');
+
+  requireCleanLanguage(name, 'your username', { username: true });
 
   const { avatar } = input;
   if (avatar !== undefined && (
