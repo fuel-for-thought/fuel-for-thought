@@ -54,7 +54,7 @@ export const RESTAURANTS = [
     source: 'https://manoa.hawaii.edu/food/ll-hawaiian-barbecue/',
     locate: paradisePalms,
     meals: [
-      meal('BBQ chicken plate', ['High protein', 'Plate lunch'], { image: 'hawaiian-plate' }),
+      meal('BBQ chicken plate', ['High protein', 'Plate lunch'], { image: 'plate-lunch' }),
       meal('Chicken katsu plate', ['High protein', 'Plate lunch']),
       meal('Healthy BBQ chicken with brown rice and salad', ['High protein']),
       meal('Loco moco', ['Plate lunch']),
@@ -351,7 +351,7 @@ export const RESTAURANTS = [
       ].map(([name, price]) => meal(name, ['Vegetarian'], {
         price, priceSource: 'Down to Earth deli menu', priceSourceUrl: 'https://www.downtoearth.org/sites/default/files/delimenus/DTE-Kapolei-Deli-Menu.pdf', priceChecked: '2026-12-01',
       })),
-      meal('Hot table plate', ['Vegetarian'], { image: 'tofu', priceNote: 'Priced by weight' }),
+      meal('Hot table plate', ['Vegetarian'], { image: 'tofu-bowl', priceNote: 'Priced by weight' }),
     ],
   },
   {
@@ -367,7 +367,7 @@ export const RESTAURANTS = [
     locate: { names: ['Yama’s Fish Market', 'Yamas Fish Market'], housenumber: '2332', street: 'Young' },
     meals: [
       meal('Regular poke bowl', ['Poke', 'High protein'], {
-        image: 'poke', price: 15.90, priceSource: 'Yama’s catering menu on ezCater', priceSourceUrl: 'https://www.ezcater.com/catering/yamas-fish-market-3', priceChecked: '2026-12-01',
+        image: 'poke-bowl', price: 15.90, priceSource: 'Yama’s catering menu on ezCater', priceSourceUrl: 'https://www.ezcater.com/catering/yamas-fish-market-3', priceChecked: '2026-12-01',
       }),
       priced('Yama’s catering menu on ezCater', 'https://www.ezcater.com/catering/yamas-fish-market-3')('Hawaiian plate with laulau', 21.75, ['Plate lunch', 'High protein']),
     ],

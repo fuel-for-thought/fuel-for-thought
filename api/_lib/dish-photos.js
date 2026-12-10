@@ -99,6 +99,10 @@ export const DISH_PHOTOS = {
   'sweet-bread': commons('Paodoce.jpg', 'Chedlund808', 'CC BY-SA 4.0'),
   'custard-pie': commons('Buko pie (Coconut custard pie) - Philippines 01.jpg', 'Obsidian Soul', 'CC0'),
   macarons: commons('French macaroons.jpg', 'Shisma', 'CC0'),
+  'plate-lunch': commons('Wardsplatelunch.jpg', 'christian razukas', 'CC BY-SA 2.0'),
+  'poke-bowl': commons('Uwajimaya Poke Bowl with salmon, tuna, ginger, and 2 scoops of rice.jpg', 'TechnoKittyCat', 'CC0'),
+  'tofu-bowl': commons('Hot bowl (Teriyaki Mushroom, Pacific Coconut Curry, Rice) - Island Poké 2023-10-08.jpg', 'Andy Li', 'CC0'),
+  buffet: commons('Super China Buffet - November 2023 - Sarah Stierch 04.jpg', 'Missvain', 'CC BY 4.0'),
 };
 
 // Which kind of dish an item is, from its name. The first rule that matches wins, so specific
@@ -106,7 +110,8 @@ export const DISH_PHOTOS = {
 const RULES = [
   [/ahi burger|fish burger/, null],
   [/musubi/, 'musubi'],
-  [/brown rice and salad/, 'hawaiian-plate'],
+  [/all you care to eat|hot table/, 'buffet'],
+  [/brown rice and salad/, 'plate-lunch'],
   [/hamburger steak|veek loco/, 'loco-moco'],
   [/value cheeseburger/, 'veggie-burger'],
   [/omurice/, 'omurice'],
@@ -120,7 +125,8 @@ const RULES = [
   [/garlic shrimp/, 'garlic-shrimp'],
   [/lau ?lau|hawaiian plate/, 'laulau'],
   [/kalua|lomi salmon|opihi|pastele/, 'hawaiian-plate'],
-  [/vegan poke/, 'tofu'],
+  [/vegan poke/, 'tofu-bowl'],
+  [/poke bowl|creation bowl|poke and rice|combination bowl/, 'poke-bowl'],
   [/poke/, 'poke'],
   [/orange chicken|sweetfire|beijing beef|kung pao|mandarin chicken|black pepper chicken|string bean chicken|mushroom chicken|broccoli beef|honey walnut|shanghai angus/, 'orange-chicken'],
   [/chow mein|chow funn|fried long rice/, 'chow-mein'],
@@ -197,7 +203,7 @@ const RULES = [
   [/steak|short rib|roast meat/, 'steak'],
   [/teriyaki|teri beef/, 'teriyaki'],
   [/chips/, 'chips'],
-  [/plate/, 'hawaiian-plate'],
+  [/plate/, 'plate-lunch'],
 ];
 
 // A rule with a null key means "no photo fits" (an ahi burger isn't a beef burger).

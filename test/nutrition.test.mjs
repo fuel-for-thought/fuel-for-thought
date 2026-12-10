@@ -51,8 +51,8 @@ test('dish photos: every rule points at a real photo, and most items get one', (
 });
 
 test('photoFor: every photo links to Wikimedia Commons with a credit', () => {
-  assert.match(photoFor({ name: 'BBQ chicken plate', image: 'hawaiian-plate' }).src, /^https:\/\/commons\.wikimedia\.org\//);
-  assert.match(photoFor({ name: 'Poke bowl' }).src, /Ahi_poke/);
+  assert.match(photoFor({ name: 'BBQ chicken plate', image: 'plate-lunch' }).src, /Wardsplatelunch/);
+  assert.match(photoFor({ name: 'Poke bowl' }).src, /Uwajimaya_Poke_Bowl/);
   const musubi = photoFor({ name: 'Spam musubi', image: null });
   assert.equal(musubi.src, 'https://commons.wikimedia.org/wiki/Special:FilePath/Spam_musubi_001.jpg?width=640');
   assert.deepEqual(musubi.credit, { author: 'Ocdp', license: 'CC0', url: 'https://commons.wikimedia.org/wiki/File:Spam_musubi_001.jpg' });
