@@ -60,6 +60,9 @@ test('photoFor: every photo links to Wikimedia Commons with a credit', () => {
   assert.equal(dishFor('Veek Burger from Veek'), 'veggie-burger', 'the truck name is ignored');
   assert.equal(dishFor('Ahi burger'), null, 'no beef burger photo for a fish patty');
   assert.equal(photoFor({ name: 'Water', image: null }), null);
+  const gateway = photoFor({ name: 'All you care to eat lunch' }, 'gateway-cafe');
+  const haleAloha = photoFor({ name: 'All you care to eat dinner' }, 'hale-aloha-cafe');
+  assert.notEqual(gateway.src, haleAloha.src, 'the two dining halls show different photos');
 });
 
 test('nutrition goals filter and rank meals', () => {
