@@ -1,3 +1,4 @@
+![CI](https://github.com/fuel-for-thought/fuel-for-thought/actions/workflows/ci.yml/badge.svg?branch=main)
 # Fuel for Thought
 
 Fuel for Thought is an ICS 314 project for finding affordable, healthy food near the University of Hawaiʻi at Mānoa. The home page is Find food: search meals, filter by price, walk time, vegetarian or high protein, and see places to eat on a map.

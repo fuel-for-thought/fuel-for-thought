@@ -36,8 +36,8 @@ export function hasBlockedLanguage(value, { username = false } = {}) {
     .replace(/(?<=\p{L})!(?=\p{L})/gu, 'i');
 
   const words = text.match(/[\p{L}\p{N}@$]+/gu) ?? [];
-  const dotted = text.match(/[\p{L}\p{N}@$]+(?:[._*\/-]+[\p{L}\p{N}@$]+)+/gu) ?? [];
-  words.push(...dotted.map(word => word.replace(/[._*\/-]/g, '')));
+  const dotted = text.match(/[\p{L}\p{N}@$]+(?:[._*/-]+[\p{L}\p{N}@$]+)+/gu) ?? [];
+  words.push(...dotted.map(word => word.replace(/[._*/-]/g, '')));
   return words.some(word => variants(word, username).some(entry =>
     prohibited.has(entry) || (username && accountFragments.some(fragment => entry.includes(fragment)))))
     || spacedPattern.test(text)
