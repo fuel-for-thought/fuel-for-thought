@@ -1,3 +1,4 @@
+import { addReportButton } from './report-control.js';
 import { addHelpfulVote, updateHelpfulVote } from './helpful-vote.js';
 import { loadPopular } from './popular.js';
 import { setupPostPhotos } from './post-photos.js';
@@ -246,6 +247,7 @@ if (search) {
     addHelpfulVote(actions, post, loadPosts);
     addSaveButton(actions, post);
     card.append(actions);
+    addReportButton(card, 'post', post.id);
     feed.prepend(card);
   }
 
@@ -356,32 +358,33 @@ if (search) {
     try {
       if (editId) {
         const { post, photos: attachments } = await requestJson('/api/post?id=' + encodeURIComponent(editId) + '&edit=1');
-        if (!post.own || !post.review) throw new Error('This review is unavailable for editing.');
+        if (!post.own) throw new Error('This review is unavailable for editing.');
         editingPost = post.id;
-        form.querySelector('h2').textContent = 'Edit review';
+        const review = post.review;
+        form.querySelector('h2').textContent = review ? 'Edit review' : 'Add review details';
         form.querySelector('[type="submit"]').textContent = 'Save changes';
         form.querySelector('#review-drafts').hidden = true;
         form.querySelector('#review-save-draft').hidden = true;
-        const review = post.review;
-        const fields = {
-          place: review.place,
-          meal: review.meal,
-          body: post.body,
-          rating: String(review.rating),
-          tags: review.tags,
-          photos: attachments,
-        };
-        if (review.priceCents != null) fields.price = String(review.priceCents / 100);
-        for (const key of ['calories', 'protein']) {
-          if (review[key]?.source === 'reported') fields[key] = String(review[key].value);
+        const fields = { body: post.body, photos: attachments };
+        if (review) {
+          Object.assign(fields, {
+            place: review.place,
+            meal: review.meal,
+            rating: String(review.rating),
+            tags: review.tags,
+          });
+          if (review.priceCents != null) fields.price = String(review.priceCents / 100);
+          for (const key of ['calories', 'protein']) {
+            if (review[key]?.source === 'reported') fields[key] = String(review[key].value);
+          }
+          if (review.distanceReported) fields.distanceMiles = String(Math.round(review.distanceM / 160.9344) / 10);
+          for (const { key } of TRAVEL_MODES) {
+            if (review.times[key]?.source === 'reported') fields[key] = String(review.times[key].minutes);
+          }
+          // The saved place can have a different display name now.
+          await loadPlaces();
+          fields.place = places.find(place => place.slug === review.placeSlug)?.name ?? fields.place;
         }
-        if (review.distanceReported) fields.distanceMiles = String(Math.round(review.distanceM / 160.9344) / 10);
-        for (const { key } of TRAVEL_MODES) {
-          if (review.times[key]?.source === 'reported') fields[key] = String(review.times[key].minutes);
-        }
-        // The saved place can have a different display name now.
-        await loadPlaces();
-        fields.place = places.find(place => place.slug === review.placeSlug)?.name ?? fields.place;
         drafts.load({ fields });
       } else {
         const { draft } = await requestJson('/api/post-drafts?id=' + encodeURIComponent(draftId));

@@ -3,6 +3,7 @@ import { icons } from './public/icons.js';
 // The home page and /find-food: search, filters, meal cards, and a map of places to eat.
 // public/food.js fills in the meals and the map from /api/restaurants.
 const chips = [
+  ['open', '', 'Open now'],
   ['under10', icons.tag, 'Under $10'],
   ['walk', icons.walk, 'Walk from campus'],
   ['vegetarian', icons.leaf, 'Vegetarian'],

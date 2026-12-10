@@ -92,6 +92,9 @@ export function fillPostCard(card, post, headingTag = 'h2', linked = true) {
       card.append(tags);
     }
   }
+  if (review?.originalTitle && review.originalTitle !== post.title) {
+    card.append(element('p', `Originally posted as “${review.originalTitle}”`, 'fine'));
+  }
   if (post.body) card.append(element('p', post.body, 'review-body'));
   if (post.photo_count) {
     const gallery = element('div', '', 'post-gallery');

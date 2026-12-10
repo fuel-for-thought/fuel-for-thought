@@ -1,3 +1,4 @@
+import { addReportButton } from './report-control.js';
 import { addHelpfulVote, updateHelpfulVote } from './helpful-vote.js';
 import { addTrashButton } from './delete-control.js';
 import { loadPopular } from './popular.js';
@@ -47,6 +48,7 @@ function showComment(comment) {
       commentsHeading.focus({ preventScroll: true });
     }, actionsStatus);
   }
+  addReportButton(item, 'comment', comment.id);
   comments.append(item);
   empty.hidden = true;
 }
@@ -143,6 +145,7 @@ async function load() {
     actions.className = 'post-card-actions';
     addHelpfulVote(actions, post, () => location.reload());
     card.append(actions);
+    addReportButton(card, 'post', post.id);
     if (post.own) {
       const edit = document.createElement(post.review ? 'a' : 'button');
       edit.className = 'review-secondary post-edit';
@@ -169,6 +172,13 @@ async function load() {
         });
       }
       actions.append(edit);
+      if (!post.review) {
+        const upgrade = document.createElement('a');
+        upgrade.className = 'review-secondary post-edit';
+        upgrade.href = '/community?edit=' + encodeURIComponent(post.id);
+        upgrade.textContent = 'Add review details';
+        actions.append(upgrade);
+      }
       if (!post.review && new URLSearchParams(location.search).has('edit')) edit.click();
     }
     card.hidden = false;

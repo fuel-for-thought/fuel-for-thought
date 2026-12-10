@@ -35,6 +35,16 @@ export function withWalkTimes(places, origin) {
   });
 }
 
+// Distance-based estimates using typical speeds and a bus wait allowance.
+export function transportEstimates(distanceM) {
+  if (!Number.isFinite(distanceM)) return [];
+  return [
+    ['Bike', estimateTripMinutes(distanceM, 240)],
+    ['Drive', estimateTripMinutes(distanceM, 500)],
+    ['Bus', estimateTripMinutes(distanceM, 300) + 5],
+  ];
+}
+
 export function formatMiles(meters) {
   const miles = meters / 1609.344;
   return miles < 0.1 ? 'Under 0.1 mi' : `${miles.toFixed(1)} mi`;

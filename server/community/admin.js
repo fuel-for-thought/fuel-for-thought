@@ -128,6 +128,26 @@ async function applyMessage(input, adminId) {
   }
 }
 
+async function searchReports(query, status, sort, offset) {
+  const direction = sort === 'newest' ? 'DESC' : 'ASC';
+  const { rows } = await db().query(
+    `SELECT report.id, report.post_id, report.comment_id, report.reason, report.details,
+            report.created_at, report.dismissed_at, posts.title,
+            COALESCE(post_comments.body, posts.body) AS body, reporter.name AS reporter
+     FROM content_reports AS report
+     JOIN posts ON posts.id = report.post_id
+     LEFT JOIN post_comments ON post_comments.id = report.comment_id
+     JOIN users AS reporter ON reporter.id = report.reporter_id
+     WHERE ($2 = 'all' OR ($2 = 'open' AND report.dismissed_at IS NULL)
+            OR ($2 = 'done' AND report.dismissed_at IS NOT NULL))
+       AND strpos(lower(concat_ws(' ', posts.title, COALESCE(post_comments.body, posts.body),
+                                  report.details, report.reason, reporter.name)), lower($1)) > 0
+     ORDER BY report.created_at ${direction}, report.id ${direction}
+     LIMIT $3 OFFSET $4`, [query, status, PAGE_SIZE + 1, offset],
+  );
+  return rows;
+}
+
 export default handle(async (request, response) => {
   const user = await currentUser(request);
   if (!user) throw httpError(401, 'Sign in to open Admin.');
@@ -137,12 +157,19 @@ export default handle(async (request, response) => {
   if (request.method === 'GET') {
     const params = new URL(request.url, 'http://localhost').searchParams;
     const view = params.get('view') ?? 'users';
-    if (!['users', 'posts', 'comments', 'activity', 'messages'].includes(view)) throw httpError(400, 'Choose an admin section.');
+    if (!['users', 'posts', 'comments', 'activity', 'messages', 'reports'].includes(view)) throw httpError(400, 'Choose an admin section.');
     const query = (params.get('q') ?? '').trim().slice(0, 100);
     const sort = params.get('sort');
     const page = Number(params.get('page') ?? '1');
     if (!Number.isInteger(page) || page < 1 || page > 5000) throw httpError(400, 'Choose a valid page.');
     const offset = (page - 1) * PAGE_SIZE;
+
+    if (view === 'reports') {
+      const status = params.get('status') ?? 'open';
+      if (!['open', 'done', 'all'].includes(status)) throw httpError(400, 'Choose open, dismissed or all reports.');
+      const items = await searchReports(query, status, sort, offset);
+      return send(response, 200, { items: items.slice(0, PAGE_SIZE), hasNext: items.length > PAGE_SIZE && page < 5000 });
+    }
 
     if (view === 'messages') {
       const status = params.get('status') ?? 'open';
@@ -173,6 +200,14 @@ export default handle(async (request, response) => {
   }
 
   const input = await readJson(request);
+  if (input?.action === 'dismiss-report') {
+    const id = readId(input.id);
+    const result = await db().query(
+      'UPDATE content_reports SET dismissed_at = COALESCE(dismissed_at, now()) WHERE id = $1', [id],
+    );
+    if (!result.rowCount) throw httpError(404, 'This report is unavailable.');
+    return send(response, 200, { dismissed: true });
+  }
   if (input?.action === 'apply') return send(response, 200, { outcome: await applyMessage(input, user.id) });
   if (input?.action === 'close' || input?.action === 'reopen') {
     const id = readId(input.id);

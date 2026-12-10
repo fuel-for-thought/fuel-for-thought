@@ -2,6 +2,7 @@
 const svg = (paths, label = '') => `<svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true" focusable="false"'}>${paths}</svg>`;
 
 export const icons = {
+  flag: svg('<path d="M5 21V4m0 1c5-4 9 4 14 0v10c-5 4-9-4-14 0"/>'),
   trash: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v6M14 10v6"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   thumbsUp: svg('<path d="M7 10.5v10M7 10.5l4-7.5a2.2 2.2 0 0 1 2.6 2.6L12.8 9h5.4a2 2 0 0 1 2 2.4l-1.4 7.2a2 2 0 0 1-2 1.6H7M7 10.5H4.5v10H7"/>'),

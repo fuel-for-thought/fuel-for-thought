@@ -7,6 +7,7 @@ import postHelpful from './post-helpful.js';
 import postPhoto from './post-photo.js';
 import post from './post.js';
 import posts from './posts.js';
+import report from './report.js';
 import savedFood from './saved-food.js';
 
 // One Vercel function serves the Community endpoints. Local dev keeps the same public URLs.
@@ -19,6 +20,7 @@ const routes = new Map([
   ['/api/post-photo', postPhoto],
   ['/api/post', post],
   ['/api/posts', posts],
+  ['/api/report', report],
   ['/api/saved-food', savedFood],
 ]);
 
