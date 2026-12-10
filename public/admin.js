@@ -1,3 +1,4 @@
+import { REPORT_REASONS } from './report-reasons.js';
 import { addTrashButton } from './delete-control.js';
 import { requestJson } from './json-request.js';
 import { postPhotoUrl, postUrl } from './review-card.js';
@@ -45,19 +46,22 @@ function cell(row, value, { rowHeading = false, className = '' } = {}) {
 }
 
 const messages = view === 'messages';
+const reports = view === 'reports';
 const money = cents => '$' + (cents / 100).toFixed(2);
 const KIND_LABELS = { price: 'Price changed', 'new-item': 'Missing item', other: 'Something else' };
 
 function tableHeaders() {
   const users = view === 'users';
   const sort = search.elements.sort.value;
-  const columns = messages
+  const columns = reports
+    ? [['Reported', 'date'], ['Post or comment'], ['Reason'], ['Report details'], ['Reported by'], ['Status'], ['Actions']]
+    : messages
     ? [['Received', 'date'], ['About'], ['What they told us'], ['From'], ['Add to the menu']]
     : users
       ? [['Username', 'name'], ['UH email'], ['Role'], ['Joined', 'date']]
       : [['Type'], ['Post or thread'], ['Author'], ['Place'], ['Content'], ['Photos'], ['Published', 'date'], ['Actions']];
-  table.dataset.view = messages ? 'messages' : users ? 'users' : 'activity';
-  table.setAttribute('aria-label', messages ? 'Contact us messages' : users ? 'Users' : 'Posts and comments');
+  table.dataset.view = reports ? 'reports' : messages ? 'messages' : users ? 'users' : 'activity';
+  table.setAttribute('aria-label', reports ? 'Content reports' : messages ? 'Contact us messages' : users ? 'Users' : 'Posts and comments');
   for (const [label, sortable] of columns) {
     const header = document.createElement('th');
     header.scope = 'col';
@@ -88,6 +92,49 @@ function userRow(user) {
   cell(row, user.email);
   cell(row, user.is_admin ? 'Admin' : 'Student');
   cell(row, date(user.created_at), { className: 'admin-table-date' });
+  return row;
+}
+
+function reportRow(item) {
+  const row = document.createElement('tr');
+  const isComment = item.comment_id != null;
+  const target = link(item.title, postUrl(item.post_id) + (isComment ? '#comment-' + item.comment_id : ''));
+  cell(row, date(item.created_at), { className: 'admin-table-date' });
+  const content = cell(row, target);
+  const context = document.createElement('small');
+  context.textContent = [isComment ? 'Comment' : 'Post', item.body].filter(Boolean).join(' · ');
+  content.append(context);
+  cell(row, REPORT_REASONS.get(item.reason) ?? item.reason);
+  cell(row, item.details || '—', { className: 'admin-table-body' });
+  cell(row, item.reporter);
+  cell(row, item.dismissed_at ? 'Dismissed' : 'Open');
+  const actions = cell(row, '', { className: 'admin-report-actions' });
+  if (!item.dismissed_at) {
+    const dismiss = document.createElement('button');
+    dismiss.className = 'review-secondary';
+    dismiss.type = 'button';
+    dismiss.textContent = 'Dismiss report';
+    dismiss.addEventListener('click', async () => {
+      dismiss.disabled = true;
+      try {
+        await requestJson('/api/admin', { action: 'dismiss-report', id: item.id });
+        location.reload();
+      } catch (error) {
+        resultsStatus.textContent = error.message;
+        dismiss.disabled = false;
+      }
+    });
+    actions.append(dismiss);
+  }
+  const deletion = document.createElement('span');
+  deletion.className = 'admin-table-actions';
+  addTrashButton(deletion, isComment ? 'comment' : 'post', async () => {
+    await requestJson('/api/admin', {
+      action: 'delete', kind: isComment ? 'comment' : 'post', id: item.comment_id ?? item.post_id,
+    });
+    location.reload();
+  }, resultsStatus);
+  actions.append(deletion);
   return row;
 }
 
@@ -317,11 +364,12 @@ function pageLink(text, next) {
 function showOptions() {
   search.elements.view.value = view;
   search.elements.q.value = params.get('q') || '';
-  search.elements.sort.value = params.get('sort') || 'newest';
+  search.elements.sort.value = params.get('sort') || (reports ? 'oldest' : 'newest');
   if (!search.elements.sort.value) search.elements.sort.value = 'newest';
 
   document.querySelector('#admin-name-sort').disabled = view !== 'users';
-  if (messages) {
+  if (messages || reports) {
+    if (reports) search.elements.status.querySelector('[value="done"]').textContent = 'Dismissed';
     search.elements.status.disabled = false;
     search.elements.status.value = params.get('status') || 'open';
     document.querySelector('#admin-status-label').hidden = false;
@@ -335,7 +383,7 @@ function showOptions() {
     document.querySelector('#admin-kind-label').hidden = false;
   }
 
-  search.elements.q.placeholder = view === 'users' ? 'Username or UH email' : messages ? 'Place, item, message, or sender' : 'Meal, place, author, or text';
+  search.elements.q.placeholder = view === 'users' ? 'Username or UH email' : messages ? 'Place, item, message, or sender' : reports ? 'Post, report reason, or reporter' : 'Meal, place, author, or text';
   const current = view === 'activity' ? 'Users' : view[0].toUpperCase() + view.slice(1);
   for (const tab of document.querySelectorAll('.admin-nav a')) {
     if (tab.firstChild.textContent.trim() === current) tab.setAttribute('aria-current', 'page');
@@ -351,7 +399,7 @@ async function load() {
     workspace.hidden = false;
     if (account) showAccount(account);
     resultsStatus.tabIndex = -1;
-    resultsStatus.textContent = items.length ? '' : messages && !params.get('q') ? 'No messages here.' : 'No matches found.';
+    resultsStatus.textContent = items.length ? '' : reports && !params.get('q') ? 'No reports here.' : messages && !params.get('q') ? 'No messages here.' : 'No matches found.';
     if (messages && open) {
       const count = document.querySelector('#admin-open-count');
       count.textContent = open;
@@ -359,7 +407,7 @@ async function load() {
       count.hidden = false;
     }
     tableHeaders();
-    results.replaceChildren(...items.map(item => (messages ? messageRow(item, places) : view === 'users' ? userRow(item) : activityRow(item))));
+    results.replaceChildren(...items.map(item => (reports ? reportRow(item) : messages ? messageRow(item, places) : view === 'users' ? userRow(item) : activityRow(item))));
 
     const current = Number(params.get('page') || '1');
     if (current > 1) pagination.append(pageLink('Previous page', current - 1));

@@ -218,6 +218,7 @@ function showOwnPost(post) {
   actions.className = 'profile-item-actions';
   const editPath = post.review ? '/community?edit=' + encodeURIComponent(post.id) : postUrl(post.id) + '&edit=1';
   actions.append(itemAction('Edit post', editPath));
+  if (!post.review) actions.append(itemAction('Add review details', '/community?edit=' + encodeURIComponent(post.id)));
   card.append(actions);
   ownPosts.append(card);
 }

@@ -7,23 +7,27 @@ import { icons } from './public/icons.js';
 import { DISH_PHOTOS } from './api/_lib/dish-photos.js';
 
 const posts = [
-  ['KE', 'kalani_eats', '2 hours ago', 'Mānoa Poke Stop', 5, 'Ask for the ¼ lb with no rice and add a side of edamame. $19 and around 49 g of protein, an 8-minute walk from Hamilton.', ['High protein', 'Budget'], 24],
-  ['MS', 'mjsantos', 'Yesterday', 'Kaimukī Farm Stand', 4, 'Healthy and cheap, but far without a car. Take the bus and stock up for the week. The greens bag lasts me four days.', ['Budget', 'Vegan'], 11],
-  ['DC', 'dorm_chef', '2 days ago', 'Puck’s Alley Market', 4, 'Half a rotisserie chicken for $7 covers two meals. Pair it with brown rice for a study night.', ['High protein', 'Budget'], 19],
-  ['LW', 'leiwalks', '3 days ago', 'Paradise Palms Café', 4, 'The parfait is my favorite low-calorie option on upper campus. Go before class to avoid the lunch line.', ['Low calorie'], 7],
+  ['KE', 'kalani_eats', '2 hours ago', 'Mānoa Poke Stop', 5, 'Ask for the ¼ lb with no rice and add a side of edamame. $19 and around 49 g of protein, an 8-minute walk from Hamilton.', ['High protein', 'Budget'], 24, 'Poke with edamame', ['$19.00 paid', '49 g protein (est.)', 'From Hamilton Library – 8 min walk']],
+  ['MS', 'mjsantos', 'Yesterday', 'Kaimukī Farm Stand', 4, 'Healthy and cheap, but far without a car. Take the bus and stock up for the week. The greens bag lasts me four days.', ['Budget', 'Vegan'], 11, 'Bag of greens'],
+  ['DC', 'dorm_chef', '2 days ago', 'Puck’s Alley Market', 4, 'Half a rotisserie chicken for $7 covers two meals. Pair it with brown rice for a study night.', ['High protein', 'Budget'], 19, 'Rotisserie chicken', ['$7.00 paid']],
+  ['LW', 'leiwalks', '3 days ago', 'Paradise Palms Café', 4, 'The parfait is my favorite low-calorie option on upper campus. Go before class to avoid the lunch line.', ['Low calorie'], 7, 'Parfait'],
 ];
 const tabs = [['Find food', '/find-food'], ['Community', '/community'], ['My goals', '/my-goals'], ['Contact us', '/contact']];
 const filters = REVIEW_TAGS;
 const detail = index => '/place-' + (index + 1);
 const link = (label, href) => `<a href="${href}">${label}</a>`;
-const card = ([initials, user, time, place, rating, note, tags, helpful], index) => `
+const card = ([initials, user, time, place, rating, note, tags, helpful, meal, details = []], index) => `
 <article class="post" data-tags="${tags.join('|')}">
-  <div class="author"><span class="avatar" aria-hidden="true">${initials}</span><div><strong>${user}</strong><small>${time}</small></div></div>
-  <h2>${link(place, detail(index))}</h2>
-  <div class="stars" aria-label="${rating} out of 5 stars">${'★'.repeat(rating)}<span>${'★'.repeat(5 - rating)}</span></div>
-  <p>${note}</p>
-  <div class="post-footer"><div>${tags.map(tag => `<span class="tag">${tag}</span>`).join('')}</div>
-  <a class="helpful" href="/sign-in">${icons.thumbsUp}${helpful} found this helpful</a></div>
+  <div class="author review-author"><span class="avatar" aria-hidden="true">${initials}</span><div class="review-byline"><strong>${user}</strong><small class="review-published">${time} · Example post</small></div></div>
+  <h2 class="review-title">${link(meal, detail(index))}</h2>
+  <a class="review-place" href="${detail(index)}">${place}</a>
+  <p class="review-meta">
+    <span class="review-fact"><span class="stars"><span class="review-star-display" role="img" aria-label="${rating} out of 5 stars">${'★'.repeat(rating)}<span class="review-empty-stars">${'★'.repeat(5 - rating)}</span></span></span></span>
+    ${details.map(fact => `<span class="review-fact"><span class="review-separator" aria-hidden="true">|</span><span>${fact}</span></span>`).join('')}
+  </p>
+  <div class="review-tags-row">${tags.map(tag => `<span class="tag">${tag}</span>`).join('')}</div>
+  <p class="review-body">${note}</p>
+  <div class="post-card-actions"><span class="helpful-vote sample-helpful">${icons.thumbsUp}<span>${helpful} people found this helpful</span></span></div>
 </article>`;
 
 const photoField = id => `<div class="post-photo-field">
@@ -195,6 +199,7 @@ const pages = [
       <a href="/admin">Users</a>
       <a href="/admin?view=posts">Posts</a>
       <a href="/admin?view=comments">Comments</a>
+      <a href="/admin?view=reports">Reports</a>
       <a href="/admin?view=messages">Messages <span class="admin-count" id="admin-open-count" hidden></span></a>
     </nav>
     <div id="admin-user" hidden></div>

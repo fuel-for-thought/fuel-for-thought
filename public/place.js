@@ -1,8 +1,9 @@
 // Place page: /place?slug=… shows one place's menu, prices, hours and map, and lets
 // signed-in students report what they paid.
+import { formatHours } from './open-hours.js';
 import { openAuth } from './auth-form.js';
 import { requestJson } from './json-request.js';
-import { distanceMeters, formatMiles, hasPoint } from './geo.js';
+import { distanceMeters, formatMiles, hasPoint, transportEstimates } from './geo.js';
 import { L, createMap, esc, getJson, money, originIcon, pinIcon, reduceMotion, safeUrl } from './food-common.js';
 import { fromPrice, isMealItem, SNACK_TAG } from './prices.js';
 
@@ -138,6 +139,7 @@ async function start() {
     const stats = [
       ['Meals from', from],
       [`Walk from ${origin.name}`, place.walkMinutes !== null ? `${place.walkMinutes} min` : 'Not mapped yet'],
+      ...transportEstimates(place.distanceM).map(([mode, minutes]) => [`${mode} from ${origin.name}`, `About ${minutes} min`]),
       ['Distance', place.distanceM !== null ? formatMiles(place.distanceM) : place.area === 'On campus' ? 'On campus' : 'Not mapped yet'],
       place.area === 'On campus' ? ['Meal plan', place.mealPlan ? 'Accepted' : 'Not accepted'] : ['Area', place.area],
     ];
@@ -229,13 +231,18 @@ async function start() {
 
   function renderAbout() {
     els.description.textContent = place.description || `${place.category} ${place.area === 'On campus' ? 'on the UH Mānoa campus' : `in ${place.area}`}.`;
+    const hours = formatHours(place.hours);
+    const services = hours.split(' · ').map(entry => entry.match(/^(Breakfast|Brunch|Lunch|Dinner) (.+)$/i));
+    const hoursHtml = services.length > 1 && services.every(Boolean)
+      ? `<ul class="place-service-hours">${services.map(([, name, schedule]) =>
+        `<li><strong>${esc(name)}</strong><span>${esc(schedule)}</span></li>`).join('')}</ul>`
+      : esc(hours);
     const details = [
-      ['Hours', place.hours],
       ['Where', place.locationName],
       ['Address', place.address],
       ['Source', safeUrl(place.source) ? `<a href="${esc(place.source)}" target="_blank" rel="noopener">${esc(hostOf(place.source))}</a>` : ''],
     ].filter(([, value]) => value);
-    els.details.innerHTML = details.map(([label, value]) => `<dt>${esc(label)}</dt><dd>${label === 'Source' ? value : esc(value)}</dd>`).join('');
+    els.details.innerHTML = `<dt>Hours</dt><dd>${hoursHtml}</dd>` + details.map(([label, value]) => `<dt>${esc(label)}</dt><dd>${label === 'Source' ? value : esc(value)}</dd>`).join('');
   }
 
   function renderMap() {

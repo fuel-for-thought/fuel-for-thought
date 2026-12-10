@@ -57,6 +57,20 @@ export function ensureSchema() {
     );
     CREATE INDEX IF NOT EXISTS post_comments_post_idx ON post_comments (post_id, id);
     CREATE INDEX IF NOT EXISTS post_comments_author_idx ON post_comments (author_id, created_at DESC, id DESC);
+    CREATE TABLE IF NOT EXISTS content_reports (
+      id SERIAL PRIMARY KEY,
+      post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+      comment_id INTEGER REFERENCES post_comments(id) ON DELETE CASCADE,
+      reporter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      reason TEXT NOT NULL,
+      details TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      dismissed_at TIMESTAMPTZ
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS content_reports_post_reporter_idx
+      ON content_reports (post_id, reporter_id) WHERE comment_id IS NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS content_reports_comment_reporter_idx
+      ON content_reports (comment_id, reporter_id) WHERE comment_id IS NOT NULL;
     CREATE TABLE IF NOT EXISTS post_drafts (
       id SERIAL PRIMARY KEY,
       author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

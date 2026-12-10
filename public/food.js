@@ -1,5 +1,6 @@
 // Find food page (also the home page): search, filters, sorting, meal cards and the map.
-import { distanceMeters, hasPoint, WALKABLE_MINUTES, withWalkTimes } from './geo.js';
+import { formatHours, openingStatus } from './open-hours.js';
+import { distanceMeters, hasPoint, transportEstimates, WALKABLE_MINUTES, withWalkTimes } from './geo.js';
 import { byNutritionGoal, fitsNutrition, goalFilters } from './goal-filters.js';
 import { icons } from './icons.js';
 import { fromPrice, isMealItem } from './prices.js';
@@ -57,6 +58,7 @@ function start() {
 
   const FILTERS = {
     under10: ({ meal }) => meal.price !== null && meal.price < 10 && isMealItem(meal),
+    open: ({ hours }) => hours.open,
     walk: ({ place }) => place.walkMinutes !== null && place.walkMinutes <= WALKABLE_MINUTES,
     vegetarian: ({ meal, place }) => meal.tags.includes('Vegetarian') || place.tags.includes('Vegetarian'),
     // 25 g of protein or more when the nutrition is known, otherwise the menu's High protein tag.
@@ -111,7 +113,10 @@ function start() {
     const mealFilters = [...state.filters].filter(key => MEAL_FILTERS.includes(key));
     const goals = state.goalsOn && state.goals?.active ? state.goals : null;
     const goalNeedsMeal = goals && (goals.vegetarian || goals.nutrition || goals.mealCalories !== null);
+    const now = new Date();
     return state.places.flatMap(place => {
+      const hours = openingStatus(place.hours, now);
+      if (state.filters.has('open') && !FILTERS.open({ hours })) return [];
       if (state.filters.has('walk') && !FILTERS.walk({ place })) return [];
       if (goals?.maxWalk && place.walkMinutes !== null && place.walkMinutes > goals.maxWalk) return [];
       const placeMatches = matchesQuery([place.name, place.category, place.locationName, place.area, ...place.tags].join(' '));
@@ -121,39 +126,43 @@ function start() {
         .filter(meal => fitsGoals({ meal, place }));
       const overBudget = Boolean(goals && goals.perMeal !== null && place.meals.length > 0 && !meals.length);
       if (!meals.length && (mealFilters.length || goalNeedsMeal || overBudget || !placeMatches)) return [];
-      return [{ place, meals }];
+      return [{ place, meals, hours }];
     }).sort(SORTS[state.sort] || SORTS.recommended);
   }
 
-  function foodRow(meal, showMissing = true) {
+  function foodRow(meal, showNutrition = true) {
     const price = meal.price !== null ? `<span class="food-price">${money(meal.price)}</span>`
       : meal.priceNote ? `<span class="food-price is-missing">${esc(meal.priceNote)}</span>`
-      : showMissing ? '<span class="food-price is-missing">Add price</span>' : '';
-    const facts = meal.nutrition ? `<span class="food-nutrition">${esc(nutritionShort(meal.nutrition))}${meal.nutrition.basis === 'estimate' ? ' <abbr title="Estimated for a typical serving">est.</abbr>' : ''}</span>` : '';
+      : '<span class="food-price is-missing">Price not listed</span>';
+    const facts = showNutrition && meal.nutrition ? `<span class="food-nutrition">${esc(nutritionShort(meal.nutrition))}${meal.nutrition.basis === 'estimate' ? ' <abbr title="Estimated for a typical serving">est.</abbr>' : ''}</span>` : '';
     return `<li><span class="food-text"><span class="food-name">${esc(meal.name)}</span>${facts}</span>${price}</li>`;
   }
 
   // enterIndex is set only on the first render, so cards fade in once after the loading skeletons, not on every filter.
-  function card({ place, meals }, enterIndex = null) {
+  function card({ place, meals, hours }, enterIndex = null) {
     // Meals before snacks and drinks. With a nutrition goal (or the protein and calorie sorts) the best
     // fits come first; otherwise priced items first, so the card leads with real meals.
     const goals = activeGoals();
     const nutritionOrder = goals?.nutrition ? byNutritionGoal(goals)
       : state.sort === 'protein' || state.filters.has('protein') ? byNutritionGoal({ nutrition: 'High protein' })
       : state.sort === 'calories' ? byNutritionGoal({ nutrition: 'Low calorie' }) : null;
-    const shown = [...meals].sort((a, b) => Number(isMealItem(b)) - Number(isMealItem(a))
-      || (nutritionOrder ? nutritionOrder(a, b) : 0) || Number(b.price !== null) - Number(a.price !== null)).slice(0, 3);
-    const more = meals.length - shown.length;
-    const photoMeal = shown.find(meal => meal.photo || meal.image) || meals.find(meal => meal.photo || meal.image);
+    const [featured, ...more] = [...meals].sort((a, b) => Number(isMealItem(b)) - Number(isMealItem(a))
+      || (nutritionOrder ? nutritionOrder(a, b) : 0) || Number(b.price !== null) - Number(a.price !== null));
+    const photoMeal = [featured, ...more.slice(0, 2)].find(meal => meal?.photo || meal?.image)
+      || meals.find(meal => meal.photo || meal.image);
     const { photo, icon } = mealVisual(photoMeal || { name: place.category, tags: place.tags }, place);
-    const from = cheapest(meals);
-    const where = place.walkMinutes !== null ? `${place.walkMinutes} min walk` : place.area;
-    // When no shown item has a price, say so once instead of repeating "Add price" on every row.
-    const noPrices = shown.every(meal => meal.price === null && !meal.priceNote);
-    const notes = [more > 0 ? `+ ${more} more on the menu` : '', noPrices ? 'No prices yet. Open the place to add one.' : ''].filter(Boolean);
-    const foods = shown.length
-      ? `<ul class="spot-foods">${shown.map(meal => foodRow(meal, !noPrices)).join('')}</ul>${notes.length ? `<p class="spot-more">${notes.join(' · ')}</p>` : ''}`
-      : `<p class="spot-hours">${esc(place.hours || 'Menu coming soon')}</p>`;
+    const startingPrice = fromPrice(meals);
+    const trips = place.walkMinutes === null ? [] : [
+      ['Walk', place.walkMinutes],
+      ...transportEstimates(place.distanceM),
+    ];
+    const foods = featured
+      ? `<ul class="spot-foods">${foodRow(featured, false)}</ul>`
+      : `<p class="spot-hours">${esc(place.hours ? formatHours(place.hours) : 'Menu coming soon')}</p>`;
+    const remainingMenu = more.length ? `<details class="spot-menu">
+      <summary><span class="spot-menu-more">Show ${more.length} more</span><span class="spot-menu-less">Show less</span></summary>
+      <ul class="spot-foods spot-foods-extra">${more.map(meal => foodRow(meal)).join('')}</ul>
+    </details>` : '';
     const enter = enterIndex === null ? '' : ` style="--i: ${Math.min(enterIndex, 8)}"`;
     return `<article class="meal-card spot-card${photo ? '' : ' is-compact'}${enterIndex === null ? '' : ' is-entering'}"${enter}>
       <a class="meal-link" href="${placeUrl(place.slug)}">
@@ -162,11 +171,18 @@ function start() {
           <div class="meal-head">${icon || ''}<div>
             <h3>${esc(place.name)}</h3>
             <p class="meal-place">${esc(place.category)} · ${esc(shortWhere(place))}</p>
+            <p class="spot-status${hours.open ? ' is-open' : ''}">${esc(hours.label)}</p>
           </div></div>
-          ${foods}
-          <div class="meal-meta">${from < LAST ? `<span class="price-badge">From ${money(from)}</span><span class="meta-divider" aria-hidden="true"></span>` : ''}<span class="walk">${icons.walk}${esc(where)}</span></div>
         </div>
       </a>
+      <div class="meal-body spot-menu-body">
+        ${foods}
+        ${remainingMenu}
+        ${startingPrice === null ? '' : `<p class="spot-starting-price">From <strong>${money(startingPrice)}</strong></p>`}
+        ${trips.length ? `<dl class="spot-travel" aria-label="Estimated travel times">
+          ${trips.map(([mode, minutes]) => `<div><dt>${mode}</dt><dd>~${minutes} min</dd></div>`).join('')}
+        </dl>` : `<p class="spot-area">${esc(place.area)}</p>`}
+      </div>
     </article>`;
   }
 

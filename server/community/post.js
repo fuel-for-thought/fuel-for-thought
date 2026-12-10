@@ -112,12 +112,14 @@ export default handle(async (request, response) => {
 
   if (input?.action !== 'edit') throw httpError(400, 'Choose a post action.');
   const { rows: [existing] } = await db().query(
-    'SELECT review FROM posts WHERE id = $1 AND author_id = $2', [id, user.id],
+    'SELECT title, review FROM posts WHERE id = $1 AND author_id = $2', [id, user.id],
   );
   if (!existing) throw httpError(404, 'This post is unavailable.');
   let updated;
-  if (existing.review) {
+  if (existing.review || input.review != null) {
     updated = await prepareReview(input.review);
+    const originalTitle = existing.review ? existing.review.originalTitle : existing.title;
+    if (originalTitle) updated.review.originalTitle = originalTitle;
   } else {
     const title = typeof input.title === 'string' ? input.title.trim() : '';
     const body = typeof input.body === 'string' ? input.body.trim() : '';
