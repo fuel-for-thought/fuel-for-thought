@@ -103,6 +103,13 @@ export const DISH_PHOTOS = {
   'poke-bowl': commons('Uwajimaya Poke Bowl with salmon, tuna, ginger, and 2 scoops of rice.jpg', 'TechnoKittyCat', 'CC0'),
   'tofu-bowl': commons('Hot bowl (Teriyaki Mushroom, Pacific Coconut Curry, Rice) - Island Poké 2023-10-08.jpg', 'Andy Li', 'CC0'),
   buffet: commons('Super China Buffet - November 2023 - Sarah Stierch 04.jpg', 'Missvain', 'CC BY 4.0'),
+  'hot-buffet': commons('Super China Buffet - November 2023 - Sarah Stierch 03.jpg', 'Missvain', 'CC BY 4.0'),
+};
+
+// A different photo for one place, so two places selling the same kind of dish don't look identical.
+// Keyed by place slug, then by the dish key it replaces.
+const PLACE_PHOTOS = {
+  'hale-aloha-cafe': { buffet: 'hot-buffet' },
 };
 
 // Which kind of dish an item is, from its name. The first rule that matches wins, so specific
@@ -216,8 +223,9 @@ const filePath = file => file.replace(/ /g, '_');
 
 // The picture for a menu item: the dish type named in the data (`image`), else the one its name matches,
 // else null (the page shows an icon instead).
-export function photoFor(meal) {
-  const key = meal.image || dishFor(meal.name);
+export function photoFor(meal, placeSlug) {
+  const dish = meal.image || dishFor(meal.name);
+  const key = PLACE_PHOTOS[placeSlug]?.[dish] || dish;
   if (!key) return null;
   const photo = DISH_PHOTOS[key];
   if (!photo) return null;

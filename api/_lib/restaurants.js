@@ -33,7 +33,7 @@ const fallbackOrigin = () => ({ name: ORIGIN.name, ...ORIGIN.fallback, approxima
 // dish-photos.js), so they work with or without the database and need no migration.
 const withExtras = place => ({
   ...place,
-  meals: place.meals.map(meal => ({ ...meal, nutrition: nutritionFor(place.slug, meal.name), photo: photoFor(meal) })),
+  meals: place.meals.map(meal => ({ ...meal, nutrition: nutritionFor(place.slug, meal.name), photo: photoFor(meal, place.slug) })),
 });
 
 function finish(restaurants, origin) {
