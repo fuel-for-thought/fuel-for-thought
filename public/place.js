@@ -3,7 +3,7 @@
 import { openAuth } from './auth-form.js';
 import { requestJson } from './json-request.js';
 import { distanceMeters, formatMiles, hasPoint } from './geo.js';
-import { L, createMap, esc, getJson, money, originIcon, photoCredit, pinIcon, reduceMotion, safeUrl } from './food-common.js';
+import { L, createMap, esc, getJson, money, originIcon, pinIcon, reduceMotion, safeUrl } from './food-common.js';
 import { fromPrice, isMealItem, SNACK_TAG } from './prices.js';
 
 const heading = document.querySelector('#place-name');
@@ -127,7 +127,7 @@ async function start() {
   }
 
   const thumb = meal => (meal.photo?.src && (meal.photo.src.startsWith('/images/') || meal.photo.src.startsWith('https://commons.wikimedia.org/'))
-    ? `<img class="menu-thumb" src="${esc(meal.photo.src)}" alt="" loading="lazy" decoding="async" width="56" height="56" referrerpolicy="no-referrer"${meal.photo.credit ? ` title="${esc(photoCredit(meal.photo))}"` : ''} onerror="this.remove()">`
+    ? `<img class="menu-thumb" src="${esc(meal.photo.src)}" alt="" loading="lazy" decoding="async" width="56" height="56" referrerpolicy="no-referrer" onerror="this.remove()">`
     : '');
 
   const reportButton = meal => (meal.id ? `<button class="report-button" type="button" data-meal="${meal.id}">Report price</button>` : '');

@@ -36,13 +36,11 @@ export async function getJson(url) {
 const TONES = ['sage', 'sand', 'coral', 'sky'];
 const tone = text => TONES[[...String(text)].reduce((sum, character) => sum + character.codePointAt(0), 0) % TONES.length];
 
-export const photoCredit = photo => (photo?.credit ? `Photo: ${photo.credit.author}, ${photo.credit.license}, via Wikimedia Commons` : '');
 
 export function mealVisual(meal, place) {
   const src = meal.photo?.src || null;
   if (src && safePhoto(src)) {
-    const credit = photoCredit(meal.photo);
-    return { photo: `<div class="meal-photo"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" width="452" height="302"${credit ? ` title="${esc(credit)}"` : ''} referrerpolicy="no-referrer" onerror="this.parentElement.remove()"></div>` };
+    return { photo: `<div class="meal-photo"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" width="452" height="302" referrerpolicy="no-referrer" onerror="this.parentElement.remove()"></div>` };
   }
   const tags = [...(meal.tags || []), ...(place.tags || [])];
   const icon = tags.includes('Coffee and tea') ? icons.cup
