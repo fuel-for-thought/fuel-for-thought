@@ -1,4 +1,4 @@
-import { db, ensureSchema } from './_lib/db.js';
+import { db } from './_lib/db.js';
 import { currentUser, handle, httpError, readJson, send } from './_lib/auth.js';
 import { cleanGoals } from './_lib/goals.js';
 

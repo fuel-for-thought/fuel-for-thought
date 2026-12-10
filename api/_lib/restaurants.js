@@ -62,7 +62,7 @@ async function locateInMemory() {
 }
 
 function sampleRestaurants() {
-  return RESTAURANTS.map(({ locate, meals, ...place }) => {
+  return RESTAURANTS.map(({ meals, ...place }) => {
     const at = memory.found.get(place.slug);
     return {
       slug: place.slug,

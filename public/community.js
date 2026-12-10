@@ -32,7 +32,6 @@ if (search) {
   let activePlaceIndex = -1;
   let editingPost = null;
   const url = new URL(location.href);
-  const ratingFormat = new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 
   function selectedPlace() {
     const name = placeName(placeInput.value).toLowerCase();
