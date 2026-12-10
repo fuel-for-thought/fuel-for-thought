@@ -10,5 +10,11 @@
     "api/nearby.js": {
       "maxDuration": 30
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:communityRoute(post|post-drafts|post-helpful|post-photo|popular-places|saved-food|admin)",
+      "destination": "/api/posts?__fft_route=:communityRoute"
+    }
+  ]
 }

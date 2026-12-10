@@ -2,6 +2,7 @@
 const link = document.querySelector('#auth-nav');
 
 async function load() {
+  if (!link.isConnected) return;
   try {
     const response = await fetch('/api/auth/me', { cache: 'no-store' });
     if (!response.ok) return;
@@ -46,4 +47,7 @@ async function load() {
   }
 }
 
-if (link) load();
+if (link) {
+  load();
+  document.addEventListener('auth:changed', load);
+}

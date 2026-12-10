@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { existsSync, readFileSync } from 'node:fs';
+import { dispatchCommunity, isCommunityRoute } from './server/community/router.js';
 
 // Load DATABASE_URL etc. from .env.local (created by `vercel env pull`).
 if (existsSync('.env.local')) {
@@ -23,6 +24,7 @@ const port = Number(process.env.PORT || 3000);
 createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    if (isCommunityRoute(pathname)) return await dispatchCommunity(request, response);
     if (pathname.startsWith('/api/')) {
       const file = resolve(apiRoot, '.' + pathname.slice(4) + '.js');
       if (!file.startsWith(apiRoot + sep) || file.includes(`${sep}_`) || !existsSync(file)) throw new Error('Unknown API route');

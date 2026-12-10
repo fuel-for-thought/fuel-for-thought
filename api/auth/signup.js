@@ -1,3 +1,4 @@
+import { requireCleanLanguage } from '../_lib/language.js';
 import { db, ensureSchema } from '../_lib/db.js';
 import { handle, hashPassword, httpError, isUhEmail, normalizeEmail, readJson, send, startSession } from '../_lib/auth.js';
 
@@ -8,6 +9,7 @@ export default handle(async (request, response) => {
   const password = String(body.password || '');
 
   if (!name || name.length > 80) throw httpError(400, 'Enter your name (80 characters or fewer).');
+  requireCleanLanguage(name, 'your username', { username: true });
   if (!isUhEmail(email)) throw httpError(400, 'Use your UH email address, ending in @hawaii.edu.');
   if (password.length < 8) throw httpError(400, 'Use a password with at least 8 characters.');
   if (password.length > 128) throw httpError(400, 'Use a password with 128 characters or fewer.');

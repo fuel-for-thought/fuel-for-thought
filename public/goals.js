@@ -1,6 +1,7 @@
 // My goals: loads and saves the signed-in student's goals through /api/goals.
 // Signed-out visitors can still preview a plan. Saving sends them to Sign in and keeps
 // their choices as a draft in this browser until they save them to their account.
+import { openAuth } from './auth-form.js';
 import { goalFilters, MEALS_PER_WEEK } from './goal-filters.js';
 
 const form = document.querySelector('#goals-form');
@@ -122,7 +123,7 @@ form.addEventListener('submit', async event => {
 
   if (guest) {
     writeDraft(goals);
-    location.assign('/sign-in?next=' + encodeURIComponent('/my-goals'));
+    openAuth({ message: 'Sign in to save your goals.' });
     return;
   }
 

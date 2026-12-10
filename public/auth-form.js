@@ -1,11 +1,50 @@
+const dialog = document.querySelector('#auth-dialog');
 const form = document.querySelector('#auth-form');
 const status = document.querySelector('#auth-status');
-const mode = form.dataset.mode; // "signin" or "signup"
-const button = form.querySelector('button[type=submit]');
+const title = document.querySelector('#auth-title');
+const description = document.querySelector('#auth-description');
+const submit = form?.querySelector('[type="submit"]');
+const switchButton = dialog?.querySelector('.auth-switch button');
+const switchPrompt = dialog?.querySelector('.auth-switch span');
+
+let mode;
+let reason;
+let onSuccess;
 
 function show(message, kind = 'error') {
   status.textContent = message;
   status.dataset.kind = kind;
+}
+
+function setMode(nextMode) {
+  mode = nextMode;
+  const signingUp = mode === 'signup';
+  title.textContent = signingUp ? 'Create an account' : 'Sign in';
+  description.textContent = reason || (signingUp
+    ? 'Join Fuel for Thought with your UH email.'
+    : 'Use your UH email to sign in to Fuel for Thought.');
+  for (const section of form.querySelectorAll('[data-signup]')) {
+    section.hidden = !signingUp;
+    section.querySelector('input').disabled = !signingUp;
+  }
+  form.elements.password.autocomplete = signingUp ? 'new-password' : 'current-password';
+  if (signingUp) form.elements.password.setAttribute('aria-describedby', 'auth-password-hint');
+  else form.elements.password.removeAttribute('aria-describedby');
+  form.elements.password.value = '';
+  form.elements.confirm.value = '';
+  submit.textContent = title.textContent;
+  switchPrompt.textContent = signingUp ? 'Already have an account?' : 'New to Fuel for Thought?';
+  switchButton.textContent = signingUp ? 'Sign in' : 'Create an account';
+  show('');
+}
+
+export function openAuth({ initialMode = 'signin', message = '', afterSignIn = () => location.reload() } = {}) {
+  if (dialog.open) return;
+  form.reset();
+  reason = message;
+  onSuccess = afterSignIn;
+  setMode(initialMode);
+  dialog.showModal();
 }
 
 function checkFields(values) {
@@ -17,13 +56,15 @@ function checkFields(values) {
   return '';
 }
 
-form.addEventListener('submit', async event => {
+async function authenticate(event) {
   event.preventDefault();
+  if (submit.disabled) return;
   const values = Object.fromEntries(new FormData(form));
   const problem = checkFields(values);
   if (problem) return show(problem);
 
-  button.disabled = true;
+  submit.disabled = true;
+  switchButton.disabled = true;
   show(mode === 'signup' ? 'Creating your account…' : 'Signing in…', 'info');
   try {
     const response = await fetch(`/api/auth/${mode}`, {
@@ -33,18 +74,63 @@ form.addEventListener('submit', async event => {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
-    show(mode === 'signup' ? `Welcome, ${data.user.name}! Taking you to the Community…` : `Signed in as ${data.user.email}.`, 'success');
-    const next = new URLSearchParams(location.search).get('next');
-    location.assign(next && next.startsWith('/') && !next.startsWith('//') ? next : '/community');
+    dialog.close();
+    document.dispatchEvent(new Event('auth:changed'));
+    onSuccess();
   } catch (error) {
-    show(error.message);
-    button.disabled = false;
+    show(error instanceof TypeError ? 'Could not reach the server. Please try again.' : error.message);
+  } finally {
+    submit.disabled = false;
+    switchButton.disabled = false;
   }
-});
+}
 
-form.addEventListener('input', () => show(''));
+const authPaths = new Map([['/sign-in', 'signin'], ['/sign-up', 'signup']]);
 
-// Keep ?next= when switching between Sign in and Sign up, so students land back where they started.
-const next = new URLSearchParams(location.search).get('next');
-const switchLink = document.querySelector('.auth-switch a');
-if (next && switchLink) switchLink.search = '?next=' + encodeURIComponent(next);
+if (dialog) {
+  form.addEventListener('submit', authenticate);
+  form.addEventListener('input', () => { if (!submit.disabled) show(''); });
+  switchButton.addEventListener('click', () => {
+    setMode(mode === 'signin' ? 'signup' : 'signin');
+    (mode === 'signup' ? form.elements.name : form.elements.email).focus();
+  });
+  dialog.querySelector('.auth-close').addEventListener('click', () => {
+    if (!submit.disabled) dialog.close();
+  });
+  dialog.addEventListener('cancel', event => {
+    if (submit.disabled) event.preventDefault();
+  });
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) form.reset();
+  });
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a[href]');
+    if (!link || link.origin !== location.origin || !authPaths.has(link.pathname)) return;
+    event.preventDefault();
+    openAuth({ initialMode: authPaths.get(link.pathname) });
+  });
+
+  const url = new URL(location.href);
+  const authPath = '/' + url.searchParams.get('auth');
+  if (authPaths.has(authPath)) {
+    url.searchParams.delete('auth');
+    history.replaceState(history.state, '', url);
+    openAuth({ initialMode: authPaths.get(authPath) });
+  }
+} else {
+  const current = new URL(location.href);
+  const path = current.pathname.replace(/\/$/, '');
+  if (authPaths.has(path)) {
+    let target = new URL('/community', current);
+    try {
+      const next = new URL(current.searchParams.get('next') || '/community', current);
+      if (next.origin === current.origin && !authPaths.has(next.pathname.replace(/\/$/, ''))) target = next;
+    } catch {
+      // Use Community if the bookmark has an invalid destination.
+    }
+    target.searchParams.set('auth', path.slice(1));
+    location.replace(target);
+  }
+}

@@ -230,6 +230,7 @@ async function databaseRestaurants() {
   }
 
   const restaurants = places.map(place => ({
+    id: place.id,
     slug: place.slug,
     name: place.name,
     locationName: place.location_name,
