@@ -1047,3 +1047,33 @@ body:has(.auth-dialog[open]) { overflow: hidden; }
 #admin-user { padding-top: 14px; }
 #admin-user h2 { margin-top: 7px; }
 #admin-results-status:empty { display: none; }
+
+/* Contact us */
+.contact-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 20px; align-items: start; }
+.contact-form select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--field-line); border-radius: 10px; background: #fffdf9; color: var(--ink); font: inherit; font-weight: 500; }
+.contact-kinds { display: grid; gap: 8px; }
+.contact-kinds legend { margin-bottom: 6px; }
+.review-form .contact-kinds label { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--ink); }
+.contact-kinds input { width: 18px; height: 18px; accent-color: var(--forest); }
+.contact-optional { color: var(--muted); font-weight: 500; }
+.contact-price { display: flex; align-items: center; gap: 6px; max-width: 180px; font-weight: 700; }
+.contact-signed-in { margin: 0; }
+.contact-aside h2 { margin-top: 0; font-size: 1.1rem; }
+.contact-form [hidden] { display: none !important; }
+@media (max-width: 760px) { .contact-layout { grid-template-columns: 1fr; } }
+
+/* Admin > Messages */
+.admin-count { display: inline-block; min-width: 1.5em; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #c2410c; color: #fff; font-size: .8rem; text-align: center; }
+.admin-table[data-view=messages] { min-width: 1080px; }
+.admin-table[data-view=messages] tr[data-status=done] { color: var(--muted); }
+.admin-message p { margin: 0 0 4px; }
+.admin-message-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-message-actions { min-width: 300px; }
+.admin-apply { display: grid; gap: 6px; margin-bottom: 8px; }
+.admin-apply label { display: grid; gap: 2px; font-size: .85rem; font-weight: 700; }
+.admin-apply input, .admin-apply select { min-height: 34px; padding: 4px 8px; border: 1px solid var(--field-line); border-radius: 8px; font: inherit; background: #fff; }
+.admin-save { min-height: 36px; justify-self: start; cursor: pointer; }
+.admin-action { padding: 6px 10px; border: 1px solid var(--field-line); border-radius: 8px; background: #fff; color: var(--forest); font: inherit; font-weight: 700; cursor: pointer; }
+.admin-outcome { margin: 0 0 6px; font-weight: 700; color: #276749; }
+.admin-hint, .admin-action-status { margin: 4px 0 0; font-size: .85rem; }
+.admin-action-status:empty { display: none; }

@@ -219,8 +219,12 @@ async function start() {
     els.filterLabel.hidden = place.meals.length <= 15;
     const canReport = place.meals.some(meal => meal.id);
     els.menuNote.textContent = canReport
-      ? 'Prices change. If you paid something different, report it so other students see the current price.'
-      : 'Prices change, so confirm at the counter.';
+      ? 'Prices change. If you paid something different, report it so other students see the current price. '
+      : 'Prices change, so confirm at the counter. ';
+    const missing = document.createElement('a');
+    missing.href = '/contact?kind=new-item&place=' + encodeURIComponent(place.slug);
+    missing.textContent = 'Missing a menu item? Tell us.';
+    els.menuNote.append(missing);
   }
 
   function renderAbout() {

@@ -94,3 +94,11 @@ Yelp's API (now the Yelp Places API) isn't free anymore: there's a 30-day trial 
 - Map data © OpenStreetMap contributors, under the Open Database License. Places come from the Overpass API (overpass-api.de, with overpass.private.coffee as a backup). With `GEOAPIFY_API_KEY` set, nearby places come from Geoapify (geoapify.com), which also serves OpenStreetMap data.
 - Map tiles: Geoapify's "osm-bright" style (© OpenMapTiles, © OpenStreetMap contributors), served through `/api/tiles` so the key stays on the server and Vercel's CDN caches each tile for 30 days. Without `GEOAPIFY_API_KEY`, `/api/tiles` redirects to OpenStreetMap's own tiles. CARTO's free tiles were dropped because CARTO now requires an API key.
 - Map library: Leaflet (BSD-2-Clause). Font: Plus Jakarta Sans (SIL Open Font License, copied to `dist/fonts/OFL.txt`).
+
+## Contact us and Admin > Messages
+
+Anyone can use `/contact` to tell the team about a price change, a menu item we're missing, or anything else (signed in or not; up to 8 messages an hour per person). Place pages link to it with the place filled in. Messages are saved in the `contact_messages` table.
+
+Admins see them under **Admin > Messages** (`/admin?view=messages`), with the number still open on the tab. For a price or a missing item, the row has a small form filled in from the message: check or fix the place, item name and price, then press **Add to menu** (or **Update price** when the place already lists that item). That writes straight to the `meals` table, so the place page shows it right away, and the message is marked done. Use **Mark done** for anything else, and **Reopen** to undo. A place that isn't listed yet has to be added to `places-data.js` first (bump `SEED_VERSION`).
+
+When an admin sets a price this way, it beats any student price report sent before it; newer student reports still win, as usual.
