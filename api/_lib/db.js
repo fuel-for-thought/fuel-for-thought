@@ -124,6 +124,28 @@ export function ensureSchema() {
       reported_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
     CREATE INDEX IF NOT EXISTS meal_prices_meal_id_idx ON meal_prices(meal_id, reported_at DESC);
+    -- When an admin last set a menu price. Student reports from before then no longer override it.
+    ALTER TABLE meals ADD COLUMN IF NOT EXISTS price_updated_at TIMESTAMPTZ;
+    -- Contact us messages: price updates, new menu items and other reports for the team.
+    CREATE TABLE IF NOT EXISTS contact_messages (
+      id SERIAL PRIMARY KEY,
+      kind TEXT NOT NULL CHECK (kind IN ('price', 'new-item', 'other')),
+      restaurant_id INTEGER REFERENCES restaurants(id) ON DELETE SET NULL,
+      place_name TEXT,
+      item_name TEXT,
+      price_cents INTEGER CHECK (price_cents > 0),
+      message TEXT NOT NULL DEFAULT '',
+      email TEXT,
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      sender_hash TEXT,
+      status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'done')),
+      outcome TEXT,
+      handled_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      handled_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS contact_messages_status_idx ON contact_messages (status, created_at DESC, id DESC);
+    CREATE INDEX IF NOT EXISTS contact_messages_sender_idx ON contact_messages (sender_hash, created_at DESC);
     CREATE TABLE IF NOT EXISTS app_meta (
       key TEXT PRIMARY KEY,
       value JSONB NOT NULL DEFAULT '{}',

@@ -204,9 +204,13 @@ async function databaseRestaurants() {
      FROM meals
      LEFT JOIN LATERAL (
        SELECT price_cents, reported_at FROM meal_prices
-       WHERE meal_id = meals.id ORDER BY reported_at DESC, id DESC LIMIT 1
+       WHERE meal_id = meals.id AND (meals.price_updated_at IS NULL OR reported_at > meals.price_updated_at)
+       ORDER BY reported_at DESC, id DESC LIMIT 1
      ) latest ON true
-     LEFT JOIN LATERAL (SELECT count(*)::int AS reports FROM meal_prices WHERE meal_id = meals.id) counts ON true
+     LEFT JOIN LATERAL (
+       SELECT count(*)::int AS reports FROM meal_prices
+       WHERE meal_id = meals.id AND (meals.price_updated_at IS NULL OR reported_at > meals.price_updated_at)
+     ) counts ON true
      ORDER BY meals.sort, meals.id`,
   );
   const { rows: originRows } = await db().query(`SELECT value FROM app_meta WHERE key = 'origin'`);
@@ -216,7 +220,7 @@ async function databaseRestaurants() {
     byPlace.get(meal.restaurant_id)?.push({
       id: meal.id,
       name: meal.name,
-      // The latest student report wins over the menu price.
+      // The latest student report wins over the menu price, unless an admin set the price after it.
       price: dollars(meal.reported_cents ?? meal.price_cents),
       priceNote: meal.price_note,
       tags: meal.tags,

@@ -13,7 +13,7 @@
   },
   "rewrites": [
     {
-      "source": "/api/:communityRoute(post|post-drafts|post-helpful|post-photo|popular-places|saved-food|admin)",
+      "source": "/api/:communityRoute(post|post-drafts|post-helpful|post-photo|popular-places|saved-food|admin|contact)",
       "destination": "/api/posts?__fft_route=:communityRoute"
     }
   ]

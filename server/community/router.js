@@ -1,5 +1,6 @@
 import { send } from '../../api/_lib/auth.js';
 import admin from './admin.js';
+import contact from './contact.js';
 import popularPlaces from './popular-places.js';
 import postDrafts from './post-drafts.js';
 import postHelpful from './post-helpful.js';
@@ -11,6 +12,7 @@ import savedFood from './saved-food.js';
 // One Vercel function serves the Community endpoints. Local dev keeps the same public URLs.
 const routes = new Map([
   ['/api/admin', admin],
+  ['/api/contact', contact],
   ['/api/popular-places', popularPlaces],
   ['/api/post-drafts', postDrafts],
   ['/api/post-helpful', postHelpful],

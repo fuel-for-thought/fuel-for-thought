@@ -124,6 +124,42 @@ const photoCredits = `<div class="wrap content"><p>Menu photos show the kind of 
 }).join('\n')}</ul>
 </div>`;
 
+// /contact: report a price, a missing menu item or anything else. Messages go to Admin > Messages.
+const contactPage = `<div class="contact-layout">
+  <form id="contact-form" class="panel review-form contact-form" novalidate>
+    <fieldset class="contact-kinds">
+      <legend>What are you telling us about?</legend>
+      <label><input type="radio" name="kind" value="price" checked> A price changed</label>
+      <label><input type="radio" name="kind" value="new-item"> A menu item we’re missing</label>
+      <label><input type="radio" name="kind" value="other"> Something else</label>
+    </fieldset>
+    <label data-for="place">Place
+      <select name="placeSlug" id="contact-place"><option value="">Loading places…</option></select>
+    </label>
+    <label data-for="place-name" hidden>Place name <input name="placeName" maxlength="120" autocomplete="off" placeholder="Name and where it is"></label>
+    <label data-for="item">Menu item <input name="itemName" maxlength="120" list="contact-items" autocomplete="off" placeholder="Exactly as the menu says it"></label>
+    <datalist id="contact-items"></datalist>
+    <label data-for="price"><span>Price <span class="contact-optional" data-optional hidden>(optional)</span></span>
+      <span class="contact-price"><span aria-hidden="true">$</span><input name="price" inputmode="decimal" maxlength="6" placeholder="12.50" autocomplete="off"></span>
+    </label>
+    <label><span>Message <span class="contact-optional" data-message-optional>(optional)</span></span>
+      <textarea name="message" maxlength="2000" rows="4" placeholder="Anything that helps, like when you went or a photo of the menu you can describe"></textarea>
+    </label>
+    <label data-for="email"><span>Your email <span class="contact-optional">(optional, if you’d like a reply)</span></span>
+      <input name="email" type="email" maxlength="200" autocomplete="email" placeholder="you@example.com">
+    </label>
+    <p class="contact-signed-in fine" id="contact-signed-in" hidden></p>
+    <div class="visually-hidden" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div class="review-actions"><button class="button" type="submit">Send</button></div>
+    <p id="contact-status" class="form-status" role="status"></p>
+  </form>
+  <aside class="panel contact-aside">
+    <h2>What happens next</h2>
+    <p>Your message goes to the Fuel for Thought team. When we confirm a price or a new menu item, we add it to the menus so every student sees it.</p>
+    <p>Paid a different price for something already listed? You can also use <strong>Report price</strong> on the place’s page, and it updates right away.</p>
+  </aside>
+</div><script type="module" src="/contact.js"></script>`;
+
 const authDialog = `<dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title" aria-describedby="auth-description">
   <button class="auth-close" type="button" aria-label="Close">×</button>
   <img class="auth-logo" src="/images/hibiscus.png" alt="" width="44" height="42">
@@ -159,10 +195,12 @@ const pages = [
       <a href="/admin">Users</a>
       <a href="/admin?view=posts">Posts</a>
       <a href="/admin?view=comments">Comments</a>
+      <a href="/admin?view=messages">Messages <span class="admin-count" id="admin-open-count" hidden></span></a>
     </nav>
     <div id="admin-user" hidden></div>
     <form id="admin-search-form" action="/admin" class="admin-search">
       <div class="admin-filters">
+        <label id="admin-status-label" hidden>Show <select name="status" disabled><option value="open">Open</option><option value="done">Done</option><option value="all">All</option></select></label>
         <label id="admin-kind-label" hidden>Activity <select name="kind" disabled><option value="all">Posts and comments</option><option value="posts">Posts only</option><option value="comments">Comments only</option></select></label>
         <label>Sort by <select name="sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option id="admin-name-sort" value="name">Username A–Z</option></select></label>
       </div>
@@ -184,6 +222,7 @@ const pages = [
     <nav class="admin-pagination" aria-label="Results pages" hidden></nav>
   </div><script type="module" src="/admin.js"></script>`],
   ['community', 'Community', 'Food finds from other UH students. Sign in to share a food find.', community],
+  ['contact', 'Contact us', 'Tell us about a new price, a menu item we’re missing, or anything else that needs fixing.', contactPage],
   ['find-food', 'Find food', '', foodPage],
   ['place', 'Place', '', placePage],
   ['post', 'Community post', '', `<div class="wrap content post-page">
@@ -365,7 +404,7 @@ ${slug === 'place-1' ? '<a class="button" href="/sign-in">♥ Save to favorites<
 </div></header>
 <div class="wrap content">${content}</div>`}</main>
 ${authDialog}
-<footer class="site-footer"><div class="wrap footer-inner"><div><strong>Fuel for Thought</strong><br>Affordable, healthy food near UH Mānoa.</div><div>An ICS 314 project, University of Hawaiʻi at Mānoa<br><a href="https://fuel-for-thought.github.io/fuel-for-thought.io/">Project home page</a></div></div></footer>
+<footer class="site-footer"><div class="wrap footer-inner"><div><strong>Fuel for Thought</strong><br>Affordable, healthy food near UH Mānoa.</div><div>An ICS 314 project, University of Hawaiʻi at Mānoa<br><a href="https://fuel-for-thought.github.io/fuel-for-thought.io/">Project home page</a> · <a href="/contact">Contact us</a></div></div></footer>
 </body></html>`);
 }
 
