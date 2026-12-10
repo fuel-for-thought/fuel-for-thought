@@ -69,7 +69,7 @@ Then run the `DELETE FROM app_meta …` line above so the new place gets looked 
 
 **In code:** add the place to `RESTAURANTS` in `places-data.js`, bump `SEED_VERSION`, and deploy. The seed inserts rows that don't exist yet (matched by `slug`, and meals by name). For rows that already exist it only fills blanks: a missing description, hours or source, and a meal's price when the row has no price or price note. Anything the team or students entered stays. A meal or place deleted in the database comes back on the next bump, so rename its slug or name in `places-data.js` too if it should stay gone.
 
-Meal photos live in `public/images/meals/<name>.jpg`; set a meal's `image` to `<name>`. Photos show the kind of dish, not the exact item. The three photos come from the team's front-page mockup.
+Meal photos are real, freely licensed photos from Wikimedia Commons, listed in `api/_lib/dish-photos.js`; set a meal's `image` to one of its dish keys (such as `poke`) to pick one by hand. Photos show the kind of dish, not the exact item. No AI-generated images.
 
 ## API routes
 

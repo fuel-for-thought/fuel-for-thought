@@ -122,7 +122,7 @@ const photoCredits = `<div class="wrap content"><p>Menu photos show the kind of 
   const url = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(photo.file.replace(/ /g, '_'));
   return `<li><strong>${escapeHtml(dish.replace(/-/g, ' '))}</strong>: <a href="${url}" target="_blank" rel="noopener">${escapeHtml(photo.file)}</a> by ${escapeHtml(photo.author)}, ${escapeHtml(photo.license)}</li>`;
 }).join('\n')}</ul>
-<p class="fine">The plate lunch, poke bowl and tofu bowl photos are the team's own.</p></div>`;
+</div>`;
 
 const authDialog = `<dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title" aria-describedby="auth-description">
   <button class="auth-close" type="button" aria-label="Close">×</button>
