@@ -6,7 +6,7 @@ import { byNutritionGoal, fitsNutrition, goalFilters } from './goal-filters.js';
 import { icons } from './icons.js';
 import { fromPrice, isMealItem } from './prices.js';
 import { mealPool, pickKey, pickMeal, pickReasons } from './meal-generator.js';
-import { L, createMap, esc, getJson, money, nutritionShort, originIcon, pinIcon, placeUrl, reduceMotion, safeUrl, shortWhere, youIcon } from './food-common.js';
+import { L, createMap, esc, getJson, money, nutritionShort, originIcon, pinIcon, placeUrl, reduceMotion, safeUrl, shortWhere } from './food-common.js';
 
 const grid = document.querySelector('#meal-grid');
 if (grid) start();
@@ -20,12 +20,10 @@ function start() {
     query: $('#food-query'),
     chips: [...document.querySelectorAll('.chip[data-filter]')],
     sort: $('#food-sort'),
-    originNote: $('#walk-origin-note'),
     resultsHeading: $('#results-heading'),
     map: $('#food-map'),
     mapStatus: $('#map-status'),
     list: $('#place-list'),
-    locate: $('#locate-me'),
     searchArea: $('#search-area'),
     nearbyDetails: $('#nearby-details'),
     nearbySummary: $('#nearby-summary'),
@@ -39,7 +37,6 @@ function start() {
     places: [],
     campus: null,
     origin: null,
-    fromYou: false,
     query: '',
     filters: new Set(),
     sort: 'recommended',
@@ -48,7 +45,6 @@ function start() {
     pins: new Map(),
     nearbyLayer: null,
     nearbyCenter: null,
-    youMarker: null,
     credited: new Set(),
     goals: null,
     goalsOn: true,
@@ -429,7 +425,7 @@ function start() {
       const data = await getJson(`/api/nearby?lat=${lat}&lng=${lng}&radius=800`);
       state.nearbyCenter = { lat: Number(lat), lng: Number(lng) };
       drawNearby(data);
-      els.mapStatus.textContent = `Showing places within about half a mile of ${state.fromYou ? 'you' : 'this spot'}.`;
+      els.mapStatus.textContent = 'Showing places within about half a mile of this spot.';
       els.searchArea.hidden = true;
     } catch {
       els.mapStatus.textContent = 'Other places nearby didn’t load. The gold pins still work, and you can try again.';
@@ -463,19 +459,6 @@ function start() {
     if (window.matchMedia('(max-width: 900px)').matches) els.map.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
     flyTo(marker.getLatLng(), 18);
     marker.openPopup();
-  }
-
-  // Walk times are measured from Campus Center, or from the student once they share their location.
-  function setOrigin(point, fromYou) {
-    state.origin = point;
-    state.fromYou = fromYou;
-    state.places = withWalkTimes(state.places, point);
-    const walkChip = els.chips.find(chip => chip.dataset.filter === 'walk');
-    walkChip.querySelector('span').textContent = fromYou ? 'Short walk from you' : 'Walk from campus';
-    els.originNote.innerHTML = fromYou
-      ? 'Walk times are estimated from your location. <button class="text-button" type="button" id="use-campus">Use Campus Center instead</button>'
-      : 'Walk times are estimated from Campus Center.';
-    render();
   }
 
   // Map moves glide, unless the visitor asked for less motion.
@@ -567,41 +550,6 @@ function start() {
   els.searchArea.addEventListener('click', () => {
     const center = state.map.getCenter();
     loadNearby({ lat: center.lat, lng: center.lng });
-  });
-  document.addEventListener('click', event => {
-    if (event.target.id !== 'use-campus') return;
-    setOrigin(state.campus, false);
-    state.youMarker?.remove();
-    if (state.map) flyTo([state.campus.lat, state.campus.lng], 16);
-    if (state.map) loadNearby(state.campus);
-  });
-  els.locate.addEventListener('click', () => {
-    if (!state.campus) return;
-    if (!navigator.geolocation) {
-      els.mapStatus.textContent = 'This browser can’t share your location.';
-      return;
-    }
-    els.locate.disabled = true;
-    els.mapStatus.textContent = 'Finding your location…';
-    navigator.geolocation.getCurrentPosition(position => {
-      els.locate.disabled = false;
-      const you = { lat: position.coords.latitude, lng: position.coords.longitude };
-      if (distanceMeters(you, state.campus) > 25000) {
-        els.mapStatus.textContent = 'You seem to be far from Mānoa, so walk times stay measured from Campus Center.';
-        return;
-      }
-      setOrigin(you, true);
-      if (!state.map) return;
-      state.youMarker?.remove();
-      state.youMarker = L.marker([you.lat, you.lng], { icon: youIcon(), keyboard: false, zIndexOffset: 500 }).bindTooltip('You are here').addTo(state.map);
-      flyTo([you.lat, you.lng], 16);
-      loadNearby(you);
-    }, error => {
-      els.locate.disabled = false;
-      els.mapStatus.textContent = error.code === error.PERMISSION_DENIED
-        ? 'Location is turned off for this site. Allow it in your browser to see walk times from where you are.'
-        : 'We couldn’t find your location. Try again in a moment.';
-    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   });
 
   // ---------- Start ----------

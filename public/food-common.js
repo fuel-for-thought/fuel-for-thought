@@ -56,4 +56,3 @@ export const pinIcon = (label = '') => L.divIcon({
 });
 
 export const originIcon = () => L.divIcon({ className: 'fft-origin', html: '<span>UH</span>', iconSize: [40, 40], iconAnchor: [20, 20] });
-export const youIcon = () => L.divIcon({ className: 'fft-you', html: '<span></span>', iconSize: [20, 20], iconAnchor: [10, 10] });

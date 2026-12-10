@@ -64,11 +64,10 @@ export const foodPage = `<section class="food-hero">
   <div class="wrap">
     <div class="map-head">
       <div>
-        <h2 id="map-heading">Places to eat near you</h2>
+        <h2 id="map-heading">Places to eat near campus</h2>
         <p>Gold pins are places with menus on Fuel for Thought. Green dots are other places nearby.</p>
       </div>
       <div class="map-actions">
-        <button class="pill-button" id="locate-me" type="button">${icons.locate}<span>Use my location</span></button>
         <button class="pill-button is-quiet" id="search-area" type="button" hidden>${icons.refresh}<span>Search this area</span></button>
       </div>
     </div>

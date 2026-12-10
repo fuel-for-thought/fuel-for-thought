@@ -48,7 +48,7 @@ There are no hand-typed coordinates. Each place has a `locate` hint: a name, a b
 - If a place isn't found, it stays in the list without a pin. The server tries again after 30 minutes, up to 6 times.
 - To fix a pin by hand, set `lat` and `lng` on the row. Saved coordinates are never overwritten.
 - To force a fresh lookup after adding places: `DELETE FROM app_meta WHERE key = 'osm_lookup';`
-- Walk times are measured from the Campus Center building, or from the student after they tap **Use my location**. They are estimates: straight-line distance × 1.3, at 80 m a minute.
+- Walk times are measured from the Campus Center building. They are estimates: straight-line distance × 1.3, at 80 m a minute.
 
 ## Adding or changing places
 
