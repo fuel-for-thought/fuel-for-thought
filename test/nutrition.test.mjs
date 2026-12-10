@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RESTAURANTS } from '../api/_lib/places-data.js';
 import { ESTIMATES, OFFICIAL, nutritionFor } from '../api/_lib/nutrition.js';
-import { DISH_PHOTOS, dishFor, photoFor } from '../api/_lib/dish-photos.js';
+import { DISH_PHOTOS, photoFor } from '../api/_lib/dish-photos.js';
 import { byNutritionGoal, fitsNutrition, goalFilters } from '../public/goal-filters.js';
 
 const items = RESTAURANTS.flatMap(place => place.meals.map(meal => ({ place, meal })));
@@ -35,34 +35,19 @@ test('official numbers say where they come from; estimates are marked', () => {
   assert.equal(nutritionFor('nowhere', 'Nothing'), null);
 });
 
-test('dish photos: every rule points at a real photo, and most items get one', () => {
-  let withPhoto = 0;
-  for (const { meal } of items) {
-    const key = meal.image || dishFor(meal.name);
-    if (!key) continue;
-    assert.ok(DISH_PHOTOS[key], `${meal.name} maps to unknown photo ${key}`);
-    withPhoto += 1;
+test('menu photos are credited, unique and assigned only to a specific menu item', () => {
+  const used = new Set();
+  for (const { slug, name, author, license } of DISH_PHOTOS) {
+    assert.ok(RESTAURANTS.find(place => place.slug === slug)?.meals.some(meal => meal.name === name), name);
+    const photo = photoFor({ name }, slug);
+    assert.match(photo.src, /^https:\/\/commons\.wikimedia\.org\//);
+    assert.equal(photo.credit.author, author);
+    assert.ok(author && license);
+    assert.equal(used.has(photo.src), false, name);
+    used.add(photo.src);
   }
-  assert.ok(withPhoto / items.length > 0.8, `only ${withPhoto} of ${items.length} items have a photo`);
-  for (const [key, photo] of Object.entries(DISH_PHOTOS)) {
-    assert.ok(photo.file && photo.author && photo.license, `${key} is missing its credit`);
-    assert.match(photo.license, /^(CC0|Public domain|CC BY(-SA)? [0-9.]+)$/, `${key} has a license we can't use: ${photo.license}`);
-  }
-});
-
-test('photoFor: every photo links to Wikimedia Commons with a credit', () => {
-  assert.match(photoFor({ name: 'BBQ chicken plate', image: 'plate-lunch' }).src, /Wardsplatelunch/);
-  assert.match(photoFor({ name: 'Poke bowl' }).src, /Uwajimaya_Poke_Bowl/);
-  const musubi = photoFor({ name: 'Spam musubi', image: null });
-  assert.equal(musubi.src, 'https://commons.wikimedia.org/wiki/Special:FilePath/Spam_musubi_001.jpg?width=640');
-  assert.deepEqual(musubi.credit, { author: 'Ocdp', license: 'CC0', url: 'https://commons.wikimedia.org/wiki/File:Spam_musubi_001.jpg' });
-  assert.equal(dishFor('Masala chai'), 'chai', 'a drink named masala is not a curry');
-  assert.equal(dishFor('Veek Burger from Veek'), 'veggie-burger', 'the truck name is ignored');
-  assert.equal(dishFor('Ahi burger'), null, 'no beef burger photo for a fish patty');
-  assert.equal(photoFor({ name: 'Water', image: null }), null);
-  const gateway = photoFor({ name: 'All you care to eat lunch' }, 'gateway-cafe');
-  const haleAloha = photoFor({ name: 'All you care to eat dinner' }, 'hale-aloha-cafe');
-  assert.notEqual(gateway.src, haleAloha.src, 'the two dining halls show different photos');
+  assert.equal(photoFor({ name: 'Broccoli beef', image: 'orange-chicken' }, 'panda-express-paradise-palms'), null);
+  assert.equal(photoFor({ name: 'Spam musubi' }, 'fukuya-deli'), null);
 });
 
 test('nutrition goals filter and rank meals', () => {

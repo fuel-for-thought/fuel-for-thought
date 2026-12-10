@@ -14,15 +14,30 @@ function element(tag, text, className) {
 export const postUrl = id => '/post?id=' + encodeURIComponent(id);
 export const postPhotoUrl = (id, index) => '/api/post-photo?id=' + encodeURIComponent(id) + '&index=' + index;
 
+export function authorAvatar(name, picture) {
+  const initials = name.trim().split(/\s+/u).slice(0, 2)
+    .map(part => Array.from(part)[0]).join('').toUpperCase();
+  const avatar = element('span', initials, 'avatar');
+  avatar.setAttribute('aria-hidden', 'true');
+  if (/^(?:data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}|https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/[A-Za-z0-9_.%()\x27!-]+\?width=120)$/.test(picture ?? '')) {
+    const image = document.createElement('img');
+    image.className = 'avatar-picture';
+    image.alt = '';
+    image.loading = 'lazy';
+    image.referrerPolicy = 'no-referrer';
+    image.addEventListener('error', () => { avatar.textContent = initials; }, { once: true });
+    image.src = picture;
+    avatar.replaceChildren(image);
+  }
+  return avatar;
+}
+
 export function fillPostCard(card, post, headingTag = 'h2', linked = true) {
   const review = post.review;
   card.dataset.tags = review?.tags.join('|') ?? '';
   const name = post.author_name;
-  const initials = name.trim().split(/\s+/).slice(0, 2)
-    .map(part => Array.from(part)[0]).join('').toUpperCase();
   const author = element('div', '', 'author review-author');
-  const avatar = element('span', initials, 'avatar');
-  avatar.setAttribute('aria-hidden', 'true');
+  const avatar = authorAvatar(name, post.author_avatar);
   const byline = element('div', '', 'review-byline');
   byline.append(element('strong', name));
   if (post.created_at) {

@@ -1,11 +1,13 @@
 import { addReportButton } from './report-control.js';
+import { icons } from './icons.js';
+import { REPLY_WORD_LIMIT, countWords } from './comment-replies.js';
 import { addHelpfulVote, updateHelpfulVote } from './helpful-vote.js';
 import { addTrashButton } from './delete-control.js';
 import { loadPopular } from './popular.js';
 import { setupPostPhotos } from './post-photos.js';
 import { openAuth } from './auth-form.js';
 import { requestJson } from './json-request.js';
-import { fillPostCard, postUrl } from './review-card.js';
+import { authorAvatar, fillPostCard, postUrl } from './review-card.js';
 
 const id = new URLSearchParams(location.search).get('id');
 const endpoint = '/api/post?id=' + encodeURIComponent(id ?? '');
@@ -24,6 +26,97 @@ const legacyStatus = document.querySelector('#legacy-edit-status');
 const legacyPhotos = setupPostPhotos(legacyEdit);
 const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
+function updateReplyCount(thread) {
+  const count = thread.querySelector('.comment-replies-list').children.length;
+  thread.hidden = count === 0;
+  thread.querySelector('summary').textContent = `${count} ${count === 1 ? 'reply' : 'replies'}`;
+}
+
+function replyContext(author, body, parentId) {
+  const context = document.createElement('div');
+  context.className = 'comment-reply-context';
+  const link = document.createElement('a');
+  link.href = '#' + parentId;
+  link.textContent = `Replying to ${author}`;
+  const quote = document.createElement('blockquote');
+  const excerpt = body.trim().replace(/\s+/gu, ' ');
+  quote.textContent = excerpt.length > 110 ? excerpt.slice(0, 107).trimEnd() + '…' : excerpt;
+  context.append(link, quote);
+  return context;
+}
+
+function replyButton(comment, thread) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'comment-reply-button';
+  button.innerHTML = icons.message;
+  button.title = 'Reply';
+  button.setAttribute('aria-label', 'Reply');
+  button.setAttribute('aria-expanded', 'false');
+
+  const reply = document.createElement('form');
+  reply.className = 'review-form comment-reply-form';
+  reply.hidden = true;
+  reply.innerHTML = `<label>Your reply<textarea name="body" rows="2" maxlength="2000" required></textarea></label>
+    <small data-word-count>0 / ${REPLY_WORD_LIMIT} words</small>
+    <div><button class="review-secondary" type="submit">Post reply</button>
+    <button class="review-secondary" type="button" data-cancel>Cancel</button></div>
+    <p role="status"></p>`;
+  reply.prepend(replyContext(comment.author_name, comment.body, `comment-${comment.id}`));
+  reply.id = `reply-form-${comment.id}`;
+  button.setAttribute('aria-controls', reply.id);
+  const body = reply.elements.body;
+  const counter = reply.querySelector('[data-word-count]');
+  const submit = reply.querySelector('[type="submit"]');
+  const feedback = reply.querySelector('[role="status"]');
+  const close = () => {
+    reply.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    button.focus();
+  };
+  const open = () => {
+    reply.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    body.focus();
+  };
+  button.addEventListener('click', () => {
+    if (form.hidden) signInForComment(comment.id);
+    else if (reply.hidden) open();
+    else close();
+  });
+  reply.querySelector('[data-cancel]').addEventListener('click', close);
+  const updateCount = () => {
+    const count = countWords(body.value);
+    counter.textContent = `${count} / ${REPLY_WORD_LIMIT} words`;
+    body.setCustomValidity(count > REPLY_WORD_LIMIT ? `Keep replies to ${REPLY_WORD_LIMIT} words or fewer.` : '');
+  };
+  body.addEventListener('input', updateCount);
+  reply.addEventListener('submit', async event => {
+    event.preventDefault();
+    updateCount();
+    if (!reply.reportValidity()) return;
+    submit.disabled = true;
+    feedback.textContent = 'Posting…';
+    try {
+      const { comment: posted } = await requestJson(endpoint, {
+        action: 'comment', parentCommentId: comment.id, body: body.value,
+      });
+      showComment(posted);
+      thread.open = true;
+      reply.reset();
+      updateCount();
+      feedback.textContent = '';
+      close();
+      actionsStatus.textContent = 'Reply posted.';
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  return [button, reply];
+}
+
 function showComment(comment) {
   const item = document.createElement('article');
   item.className = 'post-comment';
@@ -37,20 +130,56 @@ function showComment(comment) {
   const text = document.createElement('p');
   text.textContent = comment.body;
   const byline = document.createElement('header');
-  byline.append(author, when);
+  byline.className = 'comment-byline';
+  byline.append(authorAvatar(comment.author_name, comment.author_avatar), author, when);
   item.append(byline, text);
+  const parent = comment.parent_comment_id && document.getElementById('comment-' + comment.parent_comment_id);
+  const thread = parent?.querySelector('.comment-replies');
+  if (thread) {
+    item.classList.add('post-comment-reply');
+    item.prepend(replyContext(
+      parent.querySelector(':scope > header strong').textContent,
+      parent.querySelector(':scope > p').textContent,
+      parent.id,
+    ));
+  } else {
+    const replies = document.createElement('details');
+    replies.className = 'comment-replies';
+    replies.open = true;
+    replies.hidden = true;
+    replies.innerHTML = '<summary></summary><div class="comment-replies-list"></div>';
+    item.append(...replyButton(comment, replies), replies);
+  }
   if (comment.own) {
     addTrashButton(item, 'comment', async () => {
       await requestJson(endpoint, { action: 'delete-comment', commentId: comment.id });
-      item.remove();
-      empty.hidden = Boolean(comments.children.length);
+      if (thread || !item.querySelector('.comment-replies-list').children.length) {
+        item.remove();
+        if (thread) updateReplyCount(thread);
+        empty.hidden = Boolean(comments.children.length);
+      } else {
+        const { comments: updated } = await requestJson(endpoint);
+        renderComments(updated);
+      }
       actionsStatus.textContent = 'Comment deleted.';
       commentsHeading.focus({ preventScroll: true });
     }, actionsStatus);
   }
   addReportButton(item, 'comment', comment.id);
-  comments.append(item);
+  if (thread) {
+    thread.querySelector('.comment-replies-list').append(item);
+    updateReplyCount(thread);
+  } else {
+    comments.append(item);
+  }
   empty.hidden = true;
+}
+
+function renderComments(items) {
+  comments.replaceChildren();
+  empty.hidden = Boolean(items.length);
+  items.filter(comment => !comment.parent_comment_id).forEach(showComment);
+  items.filter(comment => comment.parent_comment_id).forEach(showComment);
 }
 
 function showSignedIn(signedIn) {
@@ -58,26 +187,26 @@ function showSignedIn(signedIn) {
   signIn.hidden = signedIn;
 }
 
-function signInForComment() {
+function signInForComment(replyTo = null) {
   openAuth({
     message: 'Sign in to join the discussion.',
     afterSignIn: async () => {
       try {
         const { post, comments: updated } = await requestJson(endpoint);
         updateHelpfulVote(card, post);
-        comments.replaceChildren();
-        empty.hidden = Boolean(updated.length);
-        updated.forEach(showComment);
+        renderComments(updated);
       } catch (error) {
         actionsStatus.textContent = error.message;
       }
       showSignedIn(true);
-      form.elements.body.focus();
+      const target = replyTo && document.querySelector(`#comment-${replyTo} > button[aria-expanded]`);
+      if (target) target.click();
+      else form.elements.body.focus();
     },
   });
 }
 
-signIn.addEventListener('click', signInForComment);
+signIn.addEventListener('click', () => signInForComment());
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const button = event.submitter;
@@ -183,13 +312,15 @@ async function load() {
     }
     card.hidden = false;
     status.hidden = true;
-    existing.forEach(showComment);
+    renderComments(existing);
     showSimilar(similar);
     loadPopular(document.querySelector('[data-popular]'), post.id);
     section.hidden = false;
     showSignedIn(signedIn);
     if (/^#comment-\d+$/.test(location.hash)) {
       const target = document.getElementById(location.hash.slice(1));
+      const thread = target?.closest('.comment-replies');
+      if (thread) thread.open = true;
       target?.focus();
       target?.scrollIntoView({ block: 'center' });
     }

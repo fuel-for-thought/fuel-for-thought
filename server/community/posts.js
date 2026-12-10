@@ -15,7 +15,7 @@ export default handle(async (request, response) => {
     const user = await currentUser(request);
     const { rows } = await db().query(`
       SELECT posts.id, posts.title, posts.body, posts.created_at, posts.review, jsonb_array_length(posts.photos) AS photo_count,
-             users.name AS author_name, saved_posts.post_id IS NOT NULL AS saved,
+             users.name AS author_name, users.avatar AS author_avatar, saved_posts.post_id IS NOT NULL AS saved,
              helpful.helpful_count, helpful.helpful_voted
       FROM posts
       JOIN users ON users.id = posts.author_id
@@ -70,6 +70,6 @@ export default handle(async (request, response) => {
 
   if (!rows[0]) throw httpError(404, 'This draft is no longer available.');
   return send(response, 201, {
-    post: { ...rows[0], author_name: user.name },
+    post: { ...rows[0], author_name: user.name, author_avatar: user.avatar },
   });
 });

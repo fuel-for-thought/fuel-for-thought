@@ -18,6 +18,7 @@ function render(root, key, items, empty) {
     item.append(link, meta);
     return item;
   }));
+  root.querySelector(`[data-popular-ranking="${key}"]`).hidden = items.length > 0;
   message.textContent = items.length ? '' : empty;
 }
 

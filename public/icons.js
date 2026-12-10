@@ -3,9 +3,12 @@ const svg = (paths, label = '') => `<svg class="icon" viewBox="0 0 24 24" width=
 
 export const icons = {
   flag: svg('<path d="M5 21V4m0 1c5-4 9 4 14 0v10c-5 4-9-4-14 0"/>'),
+  message: svg('<path d="M21 11.5a7.5 7.5 0 0 1-7.5 7.5H8l-5 3v-7a7.5 7.5 0 0 1 7.5-11h3a7.5 7.5 0 0 1 7.5 7.5Z"/>'),
   trash: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v6M14 10v6"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   thumbsUp: svg('<path d="M7 10.5v10M7 10.5l4-7.5a2.2 2.2 0 0 1 2.6 2.6L12.8 9h5.4a2 2 0 0 1 2 2.4l-1.4 7.2a2 2 0 0 1-2 1.6H7M7 10.5H4.5v10H7"/>'),
+  eye: svg('<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>'),
+  eyeOff: svg('<path d="m3 3 18 18M10 6.2c.6-.1 1.3-.2 2-.2 6.5 0 10 6 10 6a16 16 0 0 1-3 3.3M6.3 7.7A16 16 0 0 0 2 12s3.5 6 10 6c1.5 0 2.8-.3 3.9-.8"/>'),
   search: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>'),
   tag: svg('<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.3 7.3a1 1 0 0 1-1.4 0z"/><circle cx="8.2" cy="8.2" r="1.4"/>'),
   walk: svg('<circle cx="13.5" cy="4.2" r="1.8"/><path d="M12.7 7.8 11 14.2l-2.6 6.6M11 14.2l3 2.8.6 3.8M7.8 11.6l4.9-3.8 2 3.4 3 .9"/>'),

@@ -7,9 +7,12 @@ const submit = form?.querySelector('[type="submit"]');
 const switchButton = dialog?.querySelector('.auth-switch button');
 const switchPrompt = dialog?.querySelector('.auth-switch span');
 
+const passwordShortcut = document.querySelector('#auth-password-shortcut');
+
 let mode;
 let reason;
 let onSuccess;
+let changePasswordAfterSignIn = false;
 
 function show(message, kind = 'error') {
   status.textContent = message;
@@ -19,6 +22,10 @@ function show(message, kind = 'error') {
 function setMode(nextMode) {
   mode = nextMode;
   const signingUp = mode === 'signup';
+  passwordShortcut.hidden = signingUp || changePasswordAfterSignIn;
+  for (const input of [form.elements.password, form.elements.confirm]) {
+    if (input.type === 'text') input.parentElement.querySelector('.password-toggle')?.click();
+  }
   title.textContent = signingUp ? 'Create an account' : 'Sign in';
   description.textContent = reason || (signingUp
     ? 'Join Fuel for Thought with your UH email.'
@@ -43,6 +50,7 @@ export function openAuth({ initialMode = 'signin', message = '', afterSignIn = (
   form.reset();
   reason = message;
   onSuccess = afterSignIn;
+  changePasswordAfterSignIn = false;
   setMode(initialMode);
   dialog.showModal();
 }
@@ -76,7 +84,8 @@ async function authenticate(event) {
     if (!response.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
     dialog.close();
     document.dispatchEvent(new Event('auth:changed'));
-    onSuccess();
+    if (changePasswordAfterSignIn) location.assign('/my-profile#password');
+    else onSuccess();
   } catch (error) {
     show(error instanceof TypeError ? 'Could not reach the server. Please try again.' : error.message);
   } finally {
@@ -89,6 +98,12 @@ const authPaths = new Map([['/sign-in', 'signin'], ['/sign-up', 'signup']]);
 
 if (dialog) {
   form.addEventListener('submit', authenticate);
+  passwordShortcut.addEventListener('click', () => {
+    changePasswordAfterSignIn = true;
+    passwordShortcut.hidden = true;
+    description.textContent = 'Sign in with your current password to change it in My profile.';
+    form.elements.email.focus();
+  });
   form.addEventListener('input', () => { if (!submit.disabled) show(''); });
   switchButton.addEventListener('click', () => {
     setMode(mode === 'signin' ? 'signup' : 'signin');

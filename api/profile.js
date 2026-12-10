@@ -1,8 +1,28 @@
 import { requireCleanLanguage } from './_lib/language.js';
 import { db, ensureSchema } from './_lib/db.js';
-import { clearSessionCookie, currentUser, handle, httpError, readJson, send, verifyPassword } from './_lib/auth.js';
+import { clearSessionCookie, currentUser, handle, hashPassword, httpError, readJson, send, verifyPassword } from './_lib/auth.js';
 
 const MAX_AVATAR_LENGTH = 180_000;
+
+async function changePassword(userId, currentPassword, newPassword) {
+  if (typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > 128) {
+    throw httpError(400, 'Enter your current password.');
+  }
+  if (typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 128) {
+    throw httpError(400, 'Use a new password between 8 and 128 characters.');
+  }
+  if (newPassword === currentPassword) throw httpError(400, 'Choose a different password.');
+
+  const { rows: [user] } = await db().query('SELECT password_hash FROM users WHERE id = $1', [userId]);
+  if (!user || !await verifyPassword(currentPassword, user.password_hash)) {
+    throw httpError(403, 'That password does not match your account.');
+  }
+  const updated = await db().query(
+    'UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash = $3',
+    [await hashPassword(newPassword), userId, user.password_hash],
+  );
+  if (!updated.rowCount) throw httpError(409, 'Your password changed. Try again with your current password.');
+}
 
 async function deleteAccount(userId, password) {
   if (typeof password !== 'string' || !password || password.length > 128) {
@@ -60,6 +80,11 @@ export default handle(async (request, response) => {
   }
 
   const input = await readJson(request, MAX_AVATAR_LENGTH + 1024);
+  if (input?.action === 'change-password') {
+    await changePassword(user.id, input.currentPassword, input.newPassword);
+    return send(response, 200, { updated: true });
+  }
+
   if (input?.action === 'delete') {
     await deleteAccount(user.id, input.password);
     clearSessionCookie(request, response);

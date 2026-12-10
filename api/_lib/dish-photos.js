@@ -1,235 +1,51 @@
-// Photos by kind of dish, so most menu items can show a picture. Plain data with no imports.
-//
-// Every photo is a freely licensed file on Wikimedia Commons (CC0, public domain or Creative Commons),
-// chosen December 2026. They show the kind of dish, not the exact item a place serves. Restaurants' own
-// product photos are copyrighted, so they're never used. Each photo keeps its author and license, and
-// the place page and /photo-credits credit them, as the licenses require.
-//
-// Images load from Wikimedia (Special:FilePath picks a ready-made thumbnail), so nothing is copied here.
-// Every picture is a real photo: no AI-generated images.
-
+// Use one real, credited photograph per explicitly matched menu item.
 const commons = (file, author, license) => ({ file, author, license });
 
-export const DISH_PHOTOS = {
-  musubi: commons('Spam musubi 001.jpg', 'Ocdp', 'CC0'),
-  saimin: commons('Saimin at Sekiya\'s Restaurant & Delicatessen, Honolulu, Hawaii.jpg', 'Zheng Zhou', 'CC BY-SA 4.0'),
-  'loco-moco': commons('Loco moco 001.jpg', 'Ocdp', 'CC0'),
-  katsu: commons('Chicken Cutlet 001.jpg', 'Ocdp', 'CC0'),
-  'garlic-shrimp': commons('Buttered Garlic Shrimp Viand at Night.jpg', 'LadyPinayForever', 'CC BY 4.0'),
-  poke: commons('Ahi poke (poh-kay).jpg', 'Janine from Mililani, Hawaii', 'CC BY 2.0'),
-  laulau: commons('Laulau.jpg', 'Neeta Lind', 'CC BY 2.0'),
-  'hawaiian-plate': commons('Hawaiian-dishes-01.jpg', 'takaokun', 'CC BY 2.0'),
-  'orange-chicken': commons('Orange chicken (4363046795).jpg', 'jeffreyw', 'CC BY 2.0'),
-  'chow-mein': commons('Chow mein 2.jpg', 'Gannu03', 'CC BY-SA 4.0'),
-  'fried-rice': commons('Fried rice in home.jpg', 'Peachyeung316', 'CC BY-SA 4.0'),
-  'egg-roll': commons('Liat Portal for Foodie Disorder - Egg rolls with sweet chili sauce.jpg', 'HaJunkiyada', 'CC BY-SA 4.0'),
-  'indian-curry': commons('Chicken makhani.jpg', 'stu_spivack', 'CC BY-SA 2.0'),
-  dal: commons('Dal soup (Indian lentil dish).jpg', 'Pelican', 'CC BY-SA 2.0'),
-  samosa: commons('Samosa with sweet chutney.jpg', 'Swathi sri srinivasa raghavan', 'CC0'),
-  'thai-curry': commons('Thai green chicken curry and roti.jpg', 'Takeaway', 'CC BY-SA 3.0'),
-  'pad-thai': commons('Thai-Pad-Thai 2023-06-04.jpg', 'Andy Li', 'CC0'),
-  pho: commons('Pho Bo by Banh & Mee in Kirkgate Market.jpg', 'Andy Li', 'CC0'),
-  'banh-mi': commons('Banh mi PaMi 1.jpg', 'Hồ Trọng Ba', 'CC BY-SA 4.0'),
-  'noodle-soup': commons('Khao Soi 02.jpg', 'Douglas Perkins', 'CC BY 4.0'),
-  'tea-leaf-salad': commons('Laphet thoke.JPG', 'Wagaung', 'CC BY-SA 3.0'),
-  salad: commons('Fresh salad with arugula, cabbage and tomato in a glass bowl.jpg', 'Horacio Cambeiro', 'CC BY-SA 3.0'),
-  sandwich: commons('Sandwich on a cutting board.jpg', 'Revital Salomon', 'CC BY-SA 4.0'),
-  sub: commons('Submarine sandwich sub subway.jpg', 'Pixabay', 'CC0'),
-  wrap: commons('Smoked chicken and avocado wrap.jpg', 'Takeaway', 'CC BY-SA 3.0'),
-  burger: commons('Cheeseburger.jpg', 'Renee Comet', 'Public domain'),
-  'veggie-burger': commons('The ultimate veggie burger.jpg', 'Sarah Afshar', 'CC BY-SA 4.0'),
-  'hot-dog': commons('Hot dog 01.jpg', 'stu_spivack', 'CC BY-SA 2.0'),
-  pizza: commons('Margherita pizza on plate.jpg', 'Shisma', 'CC BY 4.0'),
-  taco: commons('001 Tacos de carnitas, carne asada y al pastor.jpg', 'Larry Miller', 'CC BY-SA 2.0'),
-  burrito: commons('Burrito.JPG', 'samuelfernandezrivera', 'CC0'),
-  quesadilla: commons('Chicken quesadilla - Massachusetts.jpg', 'Daderot', 'CC0'),
-  nachos: commons('Nachos with sour cream, salsa and guacamole.jpg', 'Wiki.cullin', 'CC BY-SA 4.0'),
-  bento: commons('Handmade bento 03.jpg', 'Novoklimov', 'CC BY 4.0'),
-  sushi: commons('Maki Sushi (26545027206).jpg', 'Tim Reckmann', 'CC BY 2.0'),
-  inari: commons('Kantofu Inarizushi.jpg', 'Ocdp', 'CC BY-SA 3.0'),
-  'fried-chicken': commons('Fried-Chicken-Set.jpg', 'Evan-Amos', 'CC0'),
-  'roast-chicken': commons('Roast Chicken - Kitchen Cafe 2023-06-10.jpg', 'Andy Li', 'CC0'),
-  bibimbap: commons('Korean.food-Bibimbap-02.jpg', 'abex', 'CC BY-SA 2.0'),
-  pancakes: commons('Foodiesfeed.com pouring-honey-on-pancakes-with-walnuts.jpg', 'Mae Mu', 'CC0'),
-  'avocado-toast': commons('Avocado toast with sesame seeds.jpg', 'Jami430', 'CC BY-SA 4.0'),
-  oatmeal: commons('Cooked oatmeal in bowl.jpg', 'Bodhi Peace', 'CC BY-SA 4.0'),
-  'acai-bowl': commons('Açaí na tigela - Acai bowl.jpg', 'Joe Crawford', 'CC BY 2.0'),
-  smoothie: commons('Glass of strawberry smoothie (6828826294).jpg', 'woodleywonderworks', 'CC BY 2.0'),
-  coffee: commons('Cup of black coffee.jpg', 'Subhashish Panigrahi', 'CC BY-SA 3.0'),
-  latte: commons('Latte art.jpg', 'Mortefot', 'CC BY-SA 2.0'),
-  'iced-coffee': commons('Iced Coffee in Glass - Sunshine Coffee - Laramie Cafe (53838344552).jpg', 'Tony Webster', 'CC BY 2.0'),
-  frappe: commons('Vegan Frappuccino (2801966456).jpg', 'Kari Sullivan', 'CC BY 2.0'),
-  matcha: commons('Matcha green tea latte art.jpg', 'Jeff Nelson', 'CC BY-SA 2.0'),
-  'milk-tea': commons('Pearl Milk Tea in Chun Shui Tang.jpg', 'Battlesnake1', 'CC0'),
-  chai: commons('Masala Chai.JPG', 'Miansari66', 'Public domain'),
-  lassi: commons('Mango Lassi .jpg', 'Misaochan', 'CC BY-SA 3.0'),
-  'hot-chocolate': commons('Hot chocolate mug with whipped cream.jpg', 'Jonik', 'CC BY-SA 3.0'),
-  donut: commons('Glazed doughnut (1387333).jpg', 'Unknown author', 'CC0'),
-  malasada: commons('Leonard\'s malasadas.jpg', '_e.t', 'CC BY-SA 2.0'),
-  croissant: commons('Croissants au beurre (18953292873).jpg', 'Herry Wibisono', 'CC0'),
-  pastry: commons('Bakery products on the counter of Jacob\'s Bakery + Cafe 2024-04-15.jpg', 'Andy Li', 'CC0'),
-  'breakfast-sandwich': commons('Egg and cheese breakfast sandwich.jpg', 'John Verive', 'CC BY-SA 2.0'),
-  'shave-ice': commons('Bon Dance Shave Ice.jpg', 'Pacamah', 'CC BY-SA 4.0'),
-  'ice-cream': commons('Mango Ice Cream Scoop.jpg', 'Sannidhishetty', 'CC BY-SA 4.0'),
-  cheesecake: commons('Cheesecake with slice cut out.jpg', 'Martin van Dam', 'CC BY 2.0'),
-  haupia: commons('Haupia.jpg', 'Arnold Gatilao', 'CC BY 2.0'),
-  chips: commons('Chips in a bowl at a party.JPG', 'Tomwsulcer', 'CC0'),
-  steak: commons('Roast steak and Rice on the Plate.jpg', 'Brassluff', 'CC0'),
-  stew: commons('Beef stew, rice and coleslaw.jpg', 'Chandapiwa Malema', 'CC BY-SA 4.0'),
-  tempura: commons('Tempura 002.jpg', 'Ocdp', 'CC0'),
-  yakisoba: commons('Chicken yakisoba - Korpan.jpg', 'Andy Li', 'CC0'),
-  wings: commons('Chicken Wings with Montreal Seasoning.jpg', 'Rusty Clark', 'CC BY 2.0'),
-  satay: commons('Chicken satay on banana leaf in Java.jpg', 'Gunawan Kartapranata', 'CC BY-SA 3.0'),
-  'papaya-salad': commons('Som Tam green papaya salad, Bangkok, Thailand.jpg', 'Vyacheslav Argenberg', 'CC BY 4.0'),
-  larb: commons('LaoFood LarbNeua.JPG', 'Jpatokal', 'CC BY-SA 4.0'),
-  edamame: commons('Edamame on a bamboo bowl by yomi955.jpg', 'yomi955', 'CC BY 2.0'),
-  poi: commons('Bowl of poi.jpg', 'Bshams', 'Public domain'),
-  dumplings: commons('Gyoza dumplings (53726549642).jpg', 'pelican', 'CC BY-SA 2.0'),
-  cookies: commons('Choc-Chip-Cookie.jpg', 'Evan-Amos', 'Public domain'),
-  mochi: commons('Daifuku 001.jpg', 'Ocdp', 'CC0'),
-  omurice: commons('Omurice 2.jpg', 'Michael Sean Gallagher', 'CC BY-SA 2.0'),
-  tonkatsu: commons('Tonkatsu 003.jpg', 'Ocdp', 'CC0'),
-  curry: commons('Beef curry rice 003.jpg', 'Ocdp', 'CC0'),
-  soup: commons('Traditional Vegetable Soup from Argentina.jpg', 'Horacio Cambeiro', 'CC BY-SA 3.0'),
-  lasagna: commons('Meaty Lasagna 8of8 (8736299782).jpg', 'Breville USA', 'CC BY 2.0'),
-  tofu: commons('Tahu Goreng.jpg', 'Supardisahabu', 'CC BY-SA 4.0'),
-  'grilled-cheese': commons('Grilled cheese sandwich with roasted tomato soup.jpg', 'jeffreyw', 'CC BY 2.0'),
-  bagel: commons('NCI cream cheese bagel.jpg', 'Renee Comet', 'Public domain'),
-  teriyaki: commons('Teriyaki Beef Streak.JPG', 'Pradeepraajkumar1981', 'CC BY-SA 4.0'),
-  'sweet-bread': commons('Paodoce.jpg', 'Chedlund808', 'CC BY-SA 4.0'),
-  'custard-pie': commons('Buko pie (Coconut custard pie) - Philippines 01.jpg', 'Obsidian Soul', 'CC0'),
-  macarons: commons('French macaroons.jpg', 'Shisma', 'CC0'),
-  'plate-lunch': commons('Wardsplatelunch.jpg', 'christian razukas', 'CC BY-SA 2.0'),
-  'poke-bowl': commons('Uwajimaya Poke Bowl with salmon, tuna, ginger, and 2 scoops of rice.jpg', 'TechnoKittyCat', 'CC0'),
-  'tofu-bowl': commons('Hot bowl (Teriyaki Mushroom, Pacific Coconut Curry, Rice) - Island Poké 2023-10-08.jpg', 'Andy Li', 'CC0'),
-  buffet: commons('Super China Buffet - November 2023 - Sarah Stierch 04.jpg', 'Missvain', 'CC BY 4.0'),
-  'hot-buffet': commons('Super China Buffet - November 2023 - Sarah Stierch 03.jpg', 'Missvain', 'CC BY 4.0'),
+const menus = {
+  'll-hawaiian-barbecue-paradise-palms': {
+    'Spam musubi': commons('Spam musubi 001.jpg', 'Ocdp', 'CC0'),
+    'Loco moco': commons('Loco moco 001.jpg', 'Ocdp', 'CC0'),
+  },
+  'panda-express-paradise-palms': {
+    'Orange chicken': commons('Orange chicken (4363046795).jpg', 'jeffreyw', 'CC BY 2.0'),
+    'Chow mein': commons('PANDA EXPRESS.jpg', 'othree', 'CC BY 2.0'),
+    'Fried rice': commons('Panda Express - 9426393542.jpg', 'vagueonthehow', 'CC BY 2.0'),
+  },
+  'lasoon-paradise-palms': {
+    'Samosa': commons('Samosa with sweet chutney.jpg', 'Swathi sri srinivasa raghavan', 'CC0'),
+  },
+  'ba-le-hemenway-hall': {
+    'Bánh mì sandwich': commons('Banh mi PaMi 1.jpg', 'Hồ Trọng Ba', 'CC BY-SA 4.0'),
+  },
+  'bean-counter-shidler': {
+    'Oatmeal': commons('Cooked oatmeal in bowl.jpg', 'Bodhi Peace', 'CC BY-SA 4.0'),
+  },
+  'fukuya-deli': {
+    'Hot dog': commons('Hot dog 01.jpg', 'stu_spivack', 'CC BY-SA 2.0'),
+  },
+  'dagon-burmese': {
+    'Tea leaf salad': commons('Laphet thoke.JPG', 'Wagaung', 'CC BY-SA 3.0'),
+  },
+  'honolulu-coffee-bakery-on-king': {
+    'Avocado toast': commons('Avocado toast with sesame seeds.jpg', 'Jami430', 'CC BY-SA 4.0'),
+  },
+  'bangkok-chef-manoa': {
+    'Pad thai': commons('Thai-Pad-Thai 2023-06-04.jpg', 'Andy Li', 'CC0'),
+    'Papaya salad': commons('Som Tam green papaya salad, Bangkok, Thailand.jpg', 'Vyacheslav Argenberg', 'CC BY 4.0'),
+  },
+  'leonards-bakery': {
+    'Original sugar malasada': commons('Leonard\'s malasadas.jpg', '_e.t', 'CC BY-SA 2.0'),
+  },
 };
 
-// A different photo for one place, so two places selling the same kind of dish don't look identical.
-// Keyed by place slug, then by the dish key it replaces.
-const PLACE_PHOTOS = {
-  'hale-aloha-cafe': { buffet: 'hot-buffet' },
-};
+export const DISH_PHOTOS = Object.entries(menus).flatMap(([slug, meals]) =>
+  Object.entries(meals).map(([name, photo]) => ({ slug, name, ...photo })),
+);
 
-// Which kind of dish an item is, from its name. The first rule that matches wins, so specific
-// dishes come before general ones ("katsu curry" before "katsu", "veggie burger" before "burger").
-const RULES = [
-  [/ahi burger|fish burger/, null],
-  [/musubi/, 'musubi'],
-  [/all you care to eat|hot table/, 'buffet'],
-  [/brown rice and salad/, 'plate-lunch'],
-  [/hamburger steak|veek loco/, 'loco-moco'],
-  [/value cheeseburger/, 'veggie-burger'],
-  [/omurice/, 'omurice'],
-  [/lassi/, 'lassi'],
-  [/chai/, 'chai'],
-  [/saimin/, 'saimin'],
-  [/loco moco/, 'loco-moco'],
-  [/katsu curry|curry rice|beef curry/, 'curry'],
-  [/tonkatsu/, 'tonkatsu'],
-  [/katsu|cutlet/, 'katsu'],
-  [/garlic shrimp/, 'garlic-shrimp'],
-  [/lau ?lau|hawaiian plate/, 'laulau'],
-  [/kalua|lomi salmon|opihi|pastele/, 'hawaiian-plate'],
-  [/vegan poke/, 'tofu-bowl'],
-  [/poke bowl|creation bowl|poke and rice|combination bowl/, 'poke-bowl'],
-  [/poke/, 'poke'],
-  [/orange chicken|sweetfire|beijing beef|kung pao|mandarin chicken|black pepper chicken|string bean chicken|mushroom chicken|broccoli beef|honey walnut|shanghai angus/, 'orange-chicken'],
-  [/chow mein|chow funn|fried long rice/, 'chow-mein'],
-  [/yakisoba|pad si you|pad bliao|pad raumit|shan noodles|noodle salad|eggplant over noodles/, 'yakisoba'],
-  [/fried rice/, 'fried-rice'],
-  [/egg roll|spring roll/, 'egg-roll'],
-  [/daal|lentil/, 'dal'],
-  [/samosa|samusa/, 'samosa'],
-  [/green curry|red curry|yellow curry|panang/, 'thai-curry'],
-  [/butter chicken|masala|vindaloo|chicken curry|spicy fish|saag|rajma|bodi|aloo gobi|jackfruit curry|vegetables curry|eggplant curry|daily curry/, 'indian-curry'],
-  [/pad ?thai/, 'pad-thai'],
-  [/^phở|^pho\b/, 'pho'],
-  [/bánh mì|banh mi|hanoi sandwich/, 'banh-mi'],
-  [/mohinga|kauswe|noodle soup/, 'noodle-soup'],
-  [/tea leaf salad/, 'tea-leaf-salad'],
-  [/papaya salad/, 'papaya-salad'],
-  [/larb/, 'larb'],
-  [/sateh|satay/, 'satay'],
-  [/wings/, 'wings'],
-  [/bibimbap/, 'bibimbap'],
-  [/pancake/, 'pancakes'],
-  [/avocado toast/, 'avocado-toast'],
-  [/oatmeal/, 'oatmeal'],
-  [/açaí bowl|acai bowl|pitaya .*bowl|warrior bowl|lehua bowl|makai bowl|mauka bowl/, 'acai-bowl'],
-  [/swirl|ice cream|ice pop/, 'ice-cream'],
-  [/shave ice|azuki bowl|custard bowl|snowcap/, 'shave-ice'],
-  [/smoothie/, 'smoothie'],
-  [/frappuccino|frozen coffee|ice blended|slush/, 'frappe'],
-  [/matcha/, 'matcha'],
-  [/milk tea|yakult|sago/, 'milk-tea'],
-  [/hot chocolate/, 'hot-chocolate'],
-  [/iced (coffee|latte|mocha|hawaiian latte|oat latte|kinako|black sesame|malberry)|cold brew/, 'iced-coffee'],
-  [/latte|cappuccino|macchiato|mocha|flat white|steamer|café au lait|the duke|party wave|dawn patrol|nanner bread|kooky monster/, 'latte'],
-  [/coffee|americano|espresso|pike place|shot in the dark/, 'coffee'],
-  [/donut|munchkins/, 'donut'],
-  [/malasada/, 'malasada'],
-  [/croissant/, 'croissant'],
-  [/bagel/, 'bagel'],
-  [/macaron/, 'macarons'],
-  [/cheesecake/, 'cheesecake'],
-  [/haupia/, 'haupia'],
-  [/cookie/, 'cookies'],
-  [/mochi|manju/, 'mochi'],
-  [/custard pie/, 'custard-pie'],
-  [/hot bread|pão doce/, 'sweet-bread'],
-  [/pastry|baked goods|banana bread|cupcake|strudel|cornbread|tiramisu|mont blanc|pudding/, 'pastry'],
-  [/egg bites|wake-up wrap|egg and cheese|gouda and egg|lunch sandwich/, 'breakfast-sandwich'],
-  [/grilled cheese|cheese melt/, 'grilled-cheese'],
-  [/burrito|taco rice/, 'burrito'],
-  [/quesadilla|mulitas/, 'quesadilla'],
-  [/nachos/, 'nachos'],
-  [/taco|chalupa|gordita|crunchwrap|mexican pizza|tostada/, 'taco'],
-  [/pizza|breadsticks/, 'pizza'],
-  [/plant based burger|veek burger|melty lava|teri teri burger|beyond burger|earth burger|tempeh super burger|beets burger|wheat-free burger|veggie burger/, 'veggie-burger'],
-  [/burger/, 'burger'],
-  [/\bdog\b|veggie dog/, 'hot-dog'],
-  [/\bsub\b|b\.m\.t|spicy italian|meatball marinara|sweet onion chicken teriyaki|steak and cheese|italian sandwich/, 'sub'],
-  [/wrap|roll up/, 'wrap'],
-  [/sandwich|panini|reuben|fishwich|blt|melt|chik’n supreme|chicken supreme/, 'sandwich'],
-  [/salad/, 'salad'],
-  [/bento|okazuya plate/, 'bento'],
-  [/inari/, 'inari'],
-  [/maki|sushi|teri beef roll|chicken roll|hot dog roll/, 'sushi'],
-  [/fried chicken|karaage|mochiko chicken|nori chicken|garlic chicken/, 'fried-chicken'],
-  [/roast chicken|shoyu chicken|kalua chicken|lemongrass chicken/, 'roast-chicken'],
-  [/tempura/, 'tempura'],
-  [/tofu/, 'tofu'],
-  [/edamame/, 'edamame'],
-  [/^poi$/, 'poi'],
-  [/dumpling|gyoza/, 'dumplings'],
-  [/stew/, 'stew'],
-  [/soup/, 'soup'],
-  [/lasagna/, 'lasagna'],
-  [/steak|short rib|roast meat/, 'steak'],
-  [/teriyaki|teri beef/, 'teriyaki'],
-  [/chips/, 'chips'],
-  [/plate/, 'plate-lunch'],
-];
-
-// A rule with a null key means "no photo fits" (an ahi burger isn't a beef burger).
-export function dishFor(name) {
-  const text = String(name || '').toLowerCase().replace(/ from [^]+$/, '');
-  return RULES.find(([pattern]) => pattern.test(text))?.[1] ?? null;
-}
-
-const filePath = file => file.replace(/ /g, '_');
-
-// The picture for a menu item: the dish type named in the data (`image`), else the one its name matches,
-// else null (the page shows an icon instead).
 export function photoFor(meal, placeSlug) {
-  const dish = meal.image || dishFor(meal.name);
-  const key = PLACE_PHOTOS[placeSlug]?.[dish] || dish;
-  if (!key) return null;
-  const photo = DISH_PHOTOS[key];
+  const photo = menus[placeSlug]?.[meal.name];
   if (!photo) return null;
-  const encoded = encodeURIComponent(filePath(photo.file));
+  const encoded = encodeURIComponent(photo.file.replaceAll(' ', '_'));
   return {
     src: `https://commons.wikimedia.org/wiki/Special:FilePath/${encoded}?width=640`,
     credit: { author: photo.author, license: photo.license, url: `https://commons.wikimedia.org/wiki/File:${encoded}` },

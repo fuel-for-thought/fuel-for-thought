@@ -1,3 +1,4 @@
+import { REPLY_WORD_LIMIT, countWords } from '../../public/comment-replies.js';
 import { requireCleanLanguage } from '../../api/_lib/language.js';
 import { MAX_POST_REQUEST_LENGTH } from '../../public/post-photo-rules.js';
 import { readPostPhotos } from '../../api/_lib/post-photos.js';
@@ -50,7 +51,7 @@ export default handle(async (request, response) => {
 
   if (request.method === 'GET') {
     const { rows: [post] } = await db().query(
-      `SELECT posts.id, posts.title, posts.body, posts.review, posts.created_at, users.name AS author_name,
+      `SELECT posts.id, posts.title, posts.body, posts.review, posts.created_at, users.name AS author_name, users.avatar AS author_avatar,
               jsonb_array_length(posts.photos) AS photo_count,
               COALESCE(posts.author_id = $2, false) AS own, helpful.helpful_count, helpful.helpful_voted
        FROM posts JOIN users ON users.id = posts.author_id
@@ -70,7 +71,7 @@ export default handle(async (request, response) => {
       return send(response, 200, { post, photos: record.photos });
     }
     const { rows: comments } = await db().query(
-      `SELECT post_comments.id, post_comments.body, post_comments.created_at, users.name AS author_name,
+      `SELECT post_comments.id, post_comments.body, post_comments.created_at, post_comments.parent_comment_id, users.name AS author_name, users.avatar AS author_avatar,
               COALESCE(post_comments.author_id = $2, false) AS own
        FROM post_comments JOIN users ON users.id = post_comments.author_id
        WHERE post_id = $1 ORDER BY post_comments.id`, [id, user?.id ?? null],
@@ -84,13 +85,26 @@ export default handle(async (request, response) => {
   if (input?.action === 'comment') {
     const body = typeof input.body === 'string' ? input.body.trim() : '';
     if (!body || body.length > 2000) throw httpError(400, 'Enter a comment between 1 and 2,000 characters.');
+    const parentId = input.parentCommentId ?? null;
+    if (parentId !== null && (!Number.isInteger(parentId) || parentId < 1 || parentId > 2147483647)) {
+      throw httpError(400, 'Choose a valid comment to reply to.');
+    }
+    if (parentId !== null && countWords(body) > REPLY_WORD_LIMIT) {
+      throw httpError(400, `Keep replies to ${REPLY_WORD_LIMIT} words or fewer.`);
+    }
     requireCleanLanguage(body, 'your comment');
     try {
       const { rows: [comment] } = await db().query(
-        'INSERT INTO post_comments (post_id, author_id, body) VALUES ($1, $2, $3) RETURNING id, body, created_at',
-        [id, user.id, body],
+        `INSERT INTO post_comments (post_id, author_id, body, parent_comment_id)
+         SELECT $1, $2, $3, $4::integer
+         WHERE $4::integer IS NULL OR EXISTS (
+           SELECT 1 FROM post_comments WHERE id = $4 AND post_id = $1 AND parent_comment_id IS NULL
+         )
+         RETURNING id, body, created_at, parent_comment_id`,
+        [id, user.id, body, parentId],
       );
-      return send(response, 201, { comment: { ...comment, author_name: user.name, own: true } });
+      if (!comment) throw httpError(404, 'This comment is unavailable.');
+      return send(response, 201, { comment: { ...comment, author_name: user.name, author_avatar: user.avatar, own: true } });
     } catch (error) {
       if (error.code === '23503') throw httpError(404, 'This post is unavailable.');
       throw error;

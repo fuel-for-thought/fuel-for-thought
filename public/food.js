@@ -1,10 +1,11 @@
+import { placeCovers } from './place-covers.js';
 // Find food page (also the home page): search, filters, sorting, meal cards and the map.
 import { formatHours, openingStatus } from './open-hours.js';
 import { distanceMeters, hasPoint, transportEstimates, WALKABLE_MINUTES, withWalkTimes } from './geo.js';
 import { byNutritionGoal, fitsNutrition, goalFilters } from './goal-filters.js';
 import { icons } from './icons.js';
 import { fromPrice, isMealItem } from './prices.js';
-import { L, createMap, esc, getJson, mealVisual, money, nutritionShort, originIcon, pinIcon, placeUrl, reduceMotion, safeUrl, shortWhere, youIcon } from './food-common.js';
+import { L, createMap, esc, getJson, money, nutritionShort, originIcon, pinIcon, placeUrl, reduceMotion, safeUrl, shortWhere, youIcon } from './food-common.js';
 
 const grid = document.querySelector('#meal-grid');
 if (grid) start();
@@ -70,24 +71,38 @@ function start() {
   const cheapest = meals => fromPrice(meals) ?? LAST;
   const walk = card => card.place.walkMinutes ?? LAST;
   const byName = (a, b) => a.place.name.localeCompare(b.place.name);
-  const hasPhoto = card => Number(card.meals.some(meal => meal.photo || meal.image));
+  const fastFood = new Set([
+    'll-hawaiian-barbecue-paradise-palms',
+    'panda-express-paradise-palms',
+    'dunkin-paradise-palms',
+    'subway-campus-center',
+    'taco-bell-campus-center',
+    'starbucks-campus-center',
+    'starbucks-gateway-cafe',
+    'jamba-campus-center',
+    'ding-tea-campus-center',
+  ]);
+  const coverOrder = ({ place }) => {
+    if (!placeCovers[place.slug]) return 2;
+    return fastFood.has(place.slug) ? 1 : 0;
+  };
   const activeGoals = () => (state.goalsOn && state.goals?.active ? state.goals : null);
   // The meal on a card that best fits the student's nutrition goal (or the first meal, without one).
   const bestMeal = card => [...card.meals].filter(meal => meal.nutrition && isMealItem(meal)).sort(byNutritionGoal(activeGoals()))[0] ?? null;
   const mostProtein = card => Math.max(-1, ...card.meals.filter(meal => meal.nutrition && isMealItem(meal)).map(meal => meal.nutrition.protein));
   const fewestCalories = card => Math.min(LAST, ...card.meals.filter(meal => meal.nutrition && isMealItem(meal)).map(meal => meal.nutrition.calories));
   const SORTS = {
-    // With a nutrition goal on, places whose best meal fits it best come first. Otherwise: places with
-    // a photo, then known prices, then any menu, then the shortest walk.
+    // Group by cover first, then apply the usual ranking within each group.
     recommended: (a, b) => {
+      const coverDifference = coverOrder(a) - coverOrder(b);
+      if (coverDifference) return coverDifference;
       const goals = activeGoals();
       if (goals?.nutrition) {
         const [x, y] = [bestMeal(a), bestMeal(b)];
         if (x && y) return byNutritionGoal(goals)(x, y) || walk(a) - walk(b);
         if (x || y) return Number(!x) - Number(!y);
       }
-      return hasPhoto(b) - hasPhoto(a)
-        || Number(cheapest(b.meals) < LAST) - Number(cheapest(a.meals) < LAST)
+      return Number(cheapest(b.meals) < LAST) - Number(cheapest(a.meals) < LAST)
         || Number(b.meals.length > 0) - Number(a.meals.length > 0) || walk(a) - walk(b) || byName(a, b);
     },
     protein: (a, b) => mostProtein(b) - mostProtein(a) || walk(a) - walk(b) || byName(a, b),
@@ -148,9 +163,10 @@ function start() {
       : state.sort === 'calories' ? byNutritionGoal({ nutrition: 'Low calorie' }) : null;
     const [featured, ...more] = [...meals].sort((a, b) => Number(isMealItem(b)) - Number(isMealItem(a))
       || (nutritionOrder ? nutritionOrder(a, b) : 0) || Number(b.price !== null) - Number(a.price !== null));
-    const photoMeal = [featured, ...more.slice(0, 2)].find(meal => meal?.photo || meal?.image)
-      || meals.find(meal => meal.photo || meal.image);
-    const { photo, icon } = mealVisual(photoMeal || { name: place.category, tags: place.tags }, place);
+    const cover = placeCovers[place.slug];
+    const initials = place.name.match(/[\p{L}\p{N}]+/gu)?.slice(0, 2).map(word => word[0]).join('').toUpperCase() || '•';
+    const coverSrc = cover?.src ?? (cover ? 'https://commons.wikimedia.org/wiki/Special:FilePath/'
+      + encodeURIComponent(cover.file.replaceAll(' ', '_')) + '?width=640' : '');
     const startingPrice = fromPrice(meals);
     const trips = place.walkMinutes === null ? [] : [
       ['Walk', place.walkMinutes],
@@ -164,11 +180,14 @@ function start() {
       <ul class="spot-foods spot-foods-extra">${more.map(meal => foodRow(meal)).join('')}</ul>
     </details>` : '';
     const enter = enterIndex === null ? '' : ` style="--i: ${Math.min(enterIndex, 8)}"`;
-    return `<article class="meal-card spot-card${photo ? '' : ' is-compact'}${enterIndex === null ? '' : ' is-entering'}"${enter}>
+    return `<article class="meal-card spot-card${enterIndex === null ? '' : ' is-entering'}"${enter}>
       <a class="meal-link" href="${placeUrl(place.slug)}">
-        ${photo || ''}
+        <div class="meal-photo place-cover${cover?.logo ? ' is-logo' : ''}" aria-hidden="true">
+          <span>${esc(initials)}</span>
+          ${coverSrc ? `<img src="${esc(coverSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.previousElementSibling.hidden = true" onerror="this.remove()">` : ''}
+        </div>
         <div class="meal-body">
-          <div class="meal-head">${icon || ''}<div>
+          <div class="meal-head"><div>
             <h3>${esc(place.name)}</h3>
             <p class="meal-place">${esc(place.category)} · ${esc(shortWhere(place))}</p>
             <p class="spot-status${hours.open ? ' is-open' : ''}">${esc(hours.label)}</p>
