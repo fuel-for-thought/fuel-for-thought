@@ -1,7 +1,7 @@
 import { placeCovers } from './place-covers.js';
 // Find food page (also the home page): search, filters, sorting, meal cards and the map.
 import { formatHours, openingStatus } from './open-hours.js';
-import { distanceMeters, hasPoint, transportEstimates, WALKABLE_MINUTES, withWalkTimes } from './geo.js';
+import { distanceMeters, hasPoint, transportEstimates, WALKABLE_MINUTES } from './geo.js';
 import { byNutritionGoal, fitsNutrition, goalFilters } from './goal-filters.js';
 import { icons } from './icons.js';
 import { fromPrice, isMealItem } from './prices.js';
