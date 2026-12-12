@@ -319,7 +319,7 @@ export const RESTAURANTS = [
     hours: 'Mon and Fri 7:30 am to 4 pm · Tue and Thu 7:30 am to 6 pm',
     description: 'Coffee and espresso drinks, bagels, wraps and salads on the first floor of Shidler College of Business.',
     source: 'https://manoa.hawaii.edu/food/the-bean-counter/',
-    locate: { names: ['Shidler College of Business'], building: 'Shidler' },
+    locate: { names: ['Shidler College of Business'], building: 'Business Administration' },
     meals: [
       meal('Latte', ['Coffee and tea']),
       meal('Chai latte', ['Coffee and tea']),
@@ -677,3 +677,43 @@ for (const place of RESTAURANTS) {
     names.add(item.name);
   }
 }
+
+// Where each place is, copied from OpenStreetMap (December 2026). The server still looks places up
+// live (see `locate`) and saves what it finds, but that lookup can time out, so these keep every place
+// on the map and give it walk times in the meantime.
+export const FALLBACK_LOCATIONS = {
+  'll-hawaiian-barbecue-paradise-palms': { lat: 21.3009, lng: -157.81564 },
+  'holoholo-grill-paradise-palms': { lat: 21.3009, lng: -157.81564 },
+  'panda-express-paradise-palms': { lat: 21.3009, lng: -157.81564 },
+  'lasoon-paradise-palms': { lat: 21.3009, lng: -157.81564 },
+  'dunkin-paradise-palms': { lat: 21.3009, lng: -157.81564 },
+  'campus-center-food-court': { lat: 21.2984, lng: -157.8189 },
+  'subway-campus-center': { lat: 21.2984, lng: -157.8189 },
+  'taco-bell-campus-center': { lat: 21.2984, lng: -157.8189 },
+  'starbucks-campus-center': { lat: 21.2984, lng: -157.8189 },
+  'jamba-campus-center': { lat: 21.2984, lng: -157.8189 },
+  'ding-tea-campus-center': { lat: 21.2984, lng: -157.8189 },
+  'quick-bites-campus-center': { lat: 21.2984, lng: -157.8189 },
+  'ba-le-hemenway-hall': { lat: 21.29882, lng: -157.81972 },
+  'gateway-cafe': { lat: 21.29594, lng: -157.81483 },
+  'starbucks-gateway-cafe': { lat: 21.29594, lng: -157.81483 },
+  'hale-aloha-cafe': { lat: 21.29435, lng: -157.81282 },
+  'the-market-hale-noelani': { lat: 21.29358, lng: -157.81286 },
+  'food-truck-row': { lat: 21.29708, lng: -157.81768 },
+  'bean-counter-shidler': { lat: 21.30106, lng: -157.82021 },
+  'down-to-earth-honolulu': { lat: 21.2922, lng: -157.82343 },
+  'yamas-fish-market': { lat: 21.2945, lng: -157.82549 },
+  'waiola-shave-ice': { lat: 21.29243, lng: -157.8287 },
+  'peace-cafe': { lat: 21.29366, lng: -157.82716 },
+  'fukuya-deli': { lat: 21.2912, lng: -157.81988 },
+  'dagon-burmese': { lat: 21.29102, lng: -157.82068 },
+  'honolulu-coffee-bakery-on-king': { lat: 21.29113, lng: -157.82093 },
+  'hoiliili-market-farm-link': { lat: 21.29608, lng: -157.82831 },
+  'sachi-sweets': { lat: 21.29443, lng: -157.82842 },
+  'kahai-kitchen': { lat: 21.2928, lng: -157.82496 },
+  'andys-sandwiches': { lat: 21.30991, lng: -157.81021 },
+  'off-the-hook-poke-market': { lat: 21.30995, lng: -157.81021 },
+  'bangkok-chef-manoa': { lat: 21.31029, lng: -157.80886 },
+  'leonards-bakery': { lat: 21.28491, lng: -157.81328 },
+  'ono-seafood': { lat: 21.28103, lng: -157.81385 },
+};

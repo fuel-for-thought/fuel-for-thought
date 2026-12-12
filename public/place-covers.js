@@ -81,20 +81,12 @@ export const placeCovers = {
     'Zillow listing',
   ),
   'sachi-sweets': storefront(
-    'Sachi Sweets cover',
-    'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR4WNl0xm3d28jLqcrQDItNVtC-wrQ2VoeOqTj5lXGR2A&s=10',
+    'Sachi Sweets chirashi',
+    'https://onolicioushawaii.com/wp-content/uploads/2024/09/sachi-sweets-chirashi-2.jpg',
     'https://onolicioushawaii.com/sachi-sweets/',
     'Onolicious Hawaiʻi',
   ),
-  'jamba-campus-center': {
-    ...storefront(
-      'Jamba logo',
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTLrHnA30xfjFGN6TRejVMocnyy-DPadREErpqfNLbQng&s=10',
-      'https://www.nrn.com/quick-service/jamba-expands-retail-presence-with-ready-to-go-drink-mixes-smoothie-kits-and-more',
-      'Jamba',
-    ),
-    logo: true,
-  },
+  'jamba-campus-center': { file: 'Jamba logo.svg', author: 'Jamba Juice', license: 'Public domain', logo: true },
   'ding-tea-campus-center': {
     ...storefront(
       'Ding Tea logo',
@@ -106,7 +98,7 @@ export const placeCovers = {
   },
   'food-truck-row': storefront(
     'UH Mānoa Food Truck Row',
-    'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR8jLsXa-WqsIuehgUfaBHkihM3RNCVVEkkc3rfNVnhRA&s=10',
+    'https://www.hawaii.edu/news/wp-content/uploads/2026/09/new-foodtrucks.jpg',
     'https://www.hawaii.edu/news/2026/09/01/new-food-truck-row-this-semester/',
     'University of Hawaiʻi System News',
   ),
@@ -134,10 +126,5 @@ export const placeCovers = {
     ),
     logo: true,
   },
-  'bean-counter-shidler': storefront(
-    'The Bean Counter cover',
-    'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRuuePKDr14_weub8Mr1v0xOIcMb6pXE0Ys1VBLqeNVxQ&s=10',
-    'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRuuePKDr14_weub8Mr1v0xOIcMb6pXE0Ys1VBLqeNVxQ&s=10',
-    'Yelp listing',
-  ),
+  'bean-counter-shidler': { file: 'Shidler Buildings.jpg', author: 'Dalisays', license: 'CC BY-SA 3.0' },
 };
