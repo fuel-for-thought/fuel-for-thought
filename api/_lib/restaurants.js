@@ -1,5 +1,5 @@
 import { db, ensureSchema, hasDatabase } from './db.js';
-import { AREA_BBOX, ORIGIN, RESTAURANTS, SEED_VERSION } from './places-data.js';
+import { AREA_BBOX, FALLBACK_LOCATIONS, ORIGIN, RESTAURANTS, SEED_VERSION } from './places-data.js';
 import { locateQuery, matchLocation, overpass } from './osm.js';
 import { hasPoint, withWalkTimes } from '../../public/geo.js';
 import { fromPrice } from '../../public/prices.js';
@@ -36,8 +36,14 @@ const withExtras = place => ({
   meals: place.meals.map(meal => ({ ...meal, nutrition: nutritionFor(place.slug, meal.name), photo: photoFor(meal, place.slug) })),
 });
 
+// A place OpenStreetMap hasn't been matched to yet uses its saved location from places-data.js.
+export const withFallbackLocation = place => {
+  const saved = FALLBACK_LOCATIONS[place.slug];
+  return place.lat == null && saved ? { ...place, lat: saved.lat, lng: saved.lng } : place;
+};
+
 function finish(restaurants, origin) {
-  return withWalkTimes(restaurants.map(withExtras), origin).map(place => {
+  return withWalkTimes(restaurants.map(withFallbackLocation).map(withExtras), origin).map(place => {
     return { ...place, fromPrice: fromPrice(place.meals) };
   });
 }
