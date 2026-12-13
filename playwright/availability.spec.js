@@ -252,6 +252,65 @@ test('A place accepts a valid price report', async ({ page }) => {
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('#menu-rows')).toContainText('$9');
 });
+test('Canceling a price report restores Save Meal and keeps it functional', async ({ page }) => {
+  await mockApi(page, {
+    handlers: {
+      'POST /api/saved-food': (_url, body) => {
+        expect(body).toEqual({
+          kind: 'meal',
+          id: meal.id,
+          saved: true,
+        });
+        return { saved: true };
+      },
+    },
+  });
+
+  await page.goto('/place?slug=food-truck-row');
+
+  // Confirm both buttons initially appear.
+  const row = page.locator(`#meal-${meal.id}`);
+
+  const reportButton = row.getByRole('button', {
+    name: 'Report price',
+  });
+
+  const saveButton = row.getByRole('button', {
+    name: 'Save meal',
+  });
+
+  await expect(reportButton).toBeVisible();
+  await expect(saveButton).toBeVisible();
+
+  // Open the price reporting form.
+  await reportButton.click();
+
+  await expect(
+    row.getByRole('spinbutton', { name: /Price you paid/ })
+  ).toBeVisible();
+
+  // Cancel the price report.
+  await row.getByRole('button', { name: 'Cancel' }).click();
+
+  // Verify BOTH buttons return.
+  await expect(
+    row.getByRole('button', { name: 'Report price' })
+  ).toBeVisible();
+
+  await expect(saveButton).toBeVisible();
+
+  // Verify Save Meal still works after cancellation.
+  await saveButton.click();
+
+  await expect(
+    row.getByRole('button', { name: 'Saved meal' })
+  ).toBeVisible();
+
+  await expect(
+    row.getByRole('button', { name: 'Saved meal' })
+  ).toHaveAttribute('aria-pressed', 'true');
+});
+
 
 test('A post accepts a valid content report', async ({ page }) => {
   await mockApi(page, {
