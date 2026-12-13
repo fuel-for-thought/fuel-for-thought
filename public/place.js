@@ -133,6 +133,14 @@ async function start() {
 
   const reportButton = meal => (meal.id ? `<button class="report-button" type="button" data-meal="${meal.id}">Report price</button>` : '');
 
+  // Generate the Save Meal button separately so it can be restored after canceling a report.
+  const saveMealButton = meal => (meal.id
+    ? `<button class="report-button save-meal-button" type="button" data-save-meal="${meal.id}" aria-pressed="${savedFood.meal.has(meal.id)}">${savedFood.meal.has(meal.id) ? 'Saved meal' : 'Save meal'}</button>`
+    : '');
+
+  // Always restore both meal actions together.
+  const mealActionButtons = meal => `${reportButton(meal)}${saveMealButton(meal)}`;
+
   const travelModes = new Map([
     ['Walk', place.walkMinutes],
     ...transportEstimates(place.distanceM),
@@ -198,11 +206,10 @@ async function start() {
       <th scope="row"><div class="menu-item">${thumb(meal)}<div>${esc(name)}${tags.length ? `<div>${tags.map(tag => `<span class="tag">${esc(tag)}</span>`).join('')}</div>` : ''}</div></div></th>
       <td class="nutrition-cell">${nutritionCell(meal)}</td>
       <td class="price-cell">${priceCell(meal)}</td>
-      <td class="report-cell">${reportButton(meal)}
-        ${meal.id ? `<button class="report-button save-meal-button" type="button" data-save-meal="${meal.id}" aria-pressed="${savedFood.meal.has(meal.id)}">${savedFood.meal.has(meal.id) ? 'Saved meal' : 'Save meal'}</button>` : ''}
-      </td>
+      <td class="report-cell">${mealActionButtons(meal)}</td>
     </tr>`;
   };
+
   const menuTable = (section, hideHead) => `<table class="menu-table live-menu">
       <thead${hideHead ? ' class="visually-hidden"' : ''}><tr><th scope="col">Item</th><th scope="col">Nutrition</th><th scope="col">Price</th><th scope="col"><span class="visually-hidden">Report a price</span></th></tr></thead>
       <tbody>${section.items.map(meal => menuRow(meal, section)).join('')}</tbody>
@@ -287,7 +294,8 @@ async function start() {
 
   // Reporting a price: the button turns into a small form in the same row.
   function closeReport(cell, meal) {
-    cell.innerHTML = reportButton(meal);
+    // Restore both actions after the temporary report form is removed.
+    cell.innerHTML = mealActionButtons(meal);
   }
 
   function openReport(button) {
